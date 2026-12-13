@@ -61,28 +61,6 @@ func (s *mockSession) RequirePerm(r *http.Request, p, m string) bool { return tr
 func (s *mockSession) IsInstanceAdmin(r *http.Request) bool          { return false }
 func (s *mockSession) RevokeUserOrgSessions(u, o uint) int           { return 0 }
 
-type mockHost struct {
-	session *mockSession
-	db      *gorm.DB
-}
-
-func (h *mockHost) Session() plugin.HostSession                                { return h.session }
-func (h *mockHost) Crypto() plugin.CryptoVault                                 { return nil }
-func (h *mockHost) Settings() plugin.SettingsStore                             { return nil }
-func (h *mockHost) Events() plugin.EventSpine                                  { return nil }
-func (h *mockHost) HarnessSpec(context.Context, uint) (json.RawMessage, error) { return nil, nil }
-func (h *mockHost) Workforce() plugin.Workforce                                { return nil }
-func (h *mockHost) TenantDB(orgID uint) *plugin.TenantDB {
-	if h.db == nil || orgID == 0 {
-		return nil
-	}
-	tdb, _ := plugin.NewTenantDB(h.db, orgID)
-	return tdb
-}
-func (h *mockHost) LookupCredential(ctx context.Context, orgID uint, query plugin.CredentialQuery) (*plugin.Credential, error) {
-	return nil, plugin.ErrCredentialResolverUnavailable
-}
-
 func setupTestEnv(t *testing.T) (*Plugin, *testMux, *gorm.DB) {
 	db, err := gorm.Open(sqlite.Open(fmt.Sprintf("file:%s?mode=memory&cache=shared", t.Name())), &gorm.Config{
 		Logger: logger.Discard,
@@ -107,9 +85,12 @@ func setupTestEnv(t *testing.T) (*Plugin, *testMux, *gorm.DB) {
 		Guard:   func(h http.Handler) http.Handler { return h },
 		Provide: reg.Provide,
 		Lookup:  reg.Lookup,
-		Host: &mockHost{
-			db: db,
-			session: &mockSession{
+		Host: &plugin.TestHost{
+			TenantDBMock: func(orgID uint) *plugin.TenantDB {
+				tdb, _ := plugin.NewTenantDB(db, orgID)
+				return tdb
+			},
+			SessionMock: &mockSession{
 				orgID: func(r *http.Request) uint {
 					if orgHeader := r.Header.Get("X-Test-Org"); orgHeader != "" {
 						var org uint
@@ -301,7 +282,7 @@ func TestPlugin_ValidatorFailClosed(t *testing.T) {
 		t.Fatal("expected error for nil host")
 	}
 
-	hNoVault := &mockHost{}
+	hNoVault := &plugin.TestHost{}
 	if err := p.Validate(context.Background(), hNoVault); err == nil {
 		t.Fatal("expected error when VaultService is not registered")
 	}
@@ -315,8 +296,8 @@ func TestPlugin_ValidatorFailClosed(t *testing.T) {
 func TestPlugin_PersonalVaultNotRoleGated(t *testing.T) {
 	p, mux, _ := setupTestEnv(t)
 
-	mHost := p.host.(*mockHost)
-	mHost.session.requireRole = func(r *http.Request, min string) bool { return false }
+	mHost := p.host.(*plugin.TestHost)
+	mHost.SessionMock.(*mockSession).requireRole = func(r *http.Request, min string) bool { return false }
 
 	bodyBytes, _ := json.Marshal(map[string]any{
 		"name":   "Member Owned",
