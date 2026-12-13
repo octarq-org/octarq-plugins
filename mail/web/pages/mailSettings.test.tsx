@@ -57,6 +57,37 @@ describe("MailSettings inbound webhook URL", () => {
     expect(input.value).not.toContain("/api/v1/webhook/");
   });
 
+  it("renders the mail settings labels, not raw keys", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const rawUrl = typeof input === "string" ? input : input instanceof URL ? input.toString() : (input as Request).url;
+      const path = new URL(rawUrl, "http://localhost").pathname;
+      if (path === "/api/mail/settings") {
+        return jsonResponse({
+          orgSlug: "acme-corp",
+          inboundTokenSet: false,
+          reservedMailboxes: "admin",
+          catchAll: false,
+          autoWrapLinks: false,
+        });
+      }
+      if (path === "/api/settings/inbound-token") {
+        return jsonResponse({ inboundToken: "" });
+      }
+      throw new Error(`Unexpected fetch: ${rawUrl}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <I18nProvider>
+        <MailSettings />
+      </I18nProvider>
+    );
+
+    expect((await screen.findAllByText("Incoming Mail Settings")).length).toBeGreaterThan(0);
+    expect(screen.getByText("Enable Catch-All routing")).toBeTruthy();
+    expect(screen.getByText("Auto-shorten Links in Outgoing Mail")).toBeTruthy();
+  });
+
   it("calls PUT /api/mail/settings when saving settings", async () => {
     let putBody: any = null;
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
