@@ -72,7 +72,7 @@ export function MailSettings() {
   if (!s) {
     return (
       <div role="status" aria-busy="true" aria-label={t("settings.loadingLower")}>
-        <PageSection className="mt-0" title={t("settings.inboundMailboxesSettings")}>
+        <PageSection className="mt-0" title={t("mail.settings.inboundMailboxesSettings")}>
           <PageCard className="space-y-5">
             <div className="space-y-2">
               <Skeleton className="h-3.5 w-36" />
@@ -112,9 +112,9 @@ export function MailSettings() {
   const displayed = tokenLoaded && revealed ? inboundToken : MASK;
 
   return (
-    <PageSection className="mt-0" title={t("settings.inboundMailboxesSettings")}>
+    <PageSection className="mt-0" title={t("mail.settings.inboundMailboxesSettings")}>
       <PageCard className="space-y-5">
-        <Field label={t("settings.reservedMailboxesLabel")} hint={t("settings.reservedMailboxesHint")}>
+        <Field label={t("mail.settings.reservedMailboxesLabel")} hint={t("mail.settings.reservedMailboxesHint")}>
           <Textarea className="font-mono text-xs" rows={2} value={reservedMailboxes} onChange={(e) => setReservedMailboxes(e.target.value)} placeholder="admin&#10;postmaster" />
         </Field>
         {adminView && (
@@ -149,15 +149,15 @@ export function MailSettings() {
       </PageCard>
       <PageRows>
         <PageRow
-          title={t("settings.enableCatchAll")}
-          description={t("settings.enableCatchAllDesc")}
-          control={<Switch checked={catchAll} onCheckedChange={setCatchAll} aria-label={t("settings.enableCatchAll")} />}
+          title={t("mail.settings.enableCatchAll")}
+          description={t("mail.settings.enableCatchAllDesc")}
+          control={<Switch checked={catchAll} onCheckedChange={setCatchAll} aria-label={t("mail.settings.enableCatchAll")} />}
         />
         <Separator />
         <PageRow
-          title={t("settings.autoWrapLinks")}
-          description={t("settings.autoWrapLinksDesc")}
-          control={<Switch checked={autoWrap} onCheckedChange={setAutoWrap} aria-label={t("settings.autoWrapLinks")} />}
+          title={t("mail.settings.autoWrapLinks")}
+          description={t("mail.settings.autoWrapLinksDesc")}
+          control={<Switch checked={autoWrap} onCheckedChange={setAutoWrap} aria-label={t("mail.settings.autoWrapLinks")} />}
         />
       </PageRows>
       <div className="mt-4 flex justify-end">
