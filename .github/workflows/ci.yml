@@ -10,7 +10,7 @@ on:
         description: Which plugin to build
         type: choice
         default: all
-        options: [all, dns, links, mail, maillink, pt, twofa, _template]
+        options: [all, dns, links, mail, maillink, notes, pt, twofa, _template]
 
 jobs:
   changes:
@@ -31,7 +31,7 @@ jobs:
           FORCED: ${{ github.event.inputs.plugin }}
         run: |
           set -euo pipefail
-          ALL='["_template","dns","links","mail","maillink","pt","twofa"]'
+          ALL='["_template","dns","links","mail","maillink","notes","pt","twofa"]'
           if [ "$EVENT" = "workflow_dispatch" ] && [ -n "$FORCED" ] && [ "$FORCED" != "all" ]; then
             echo "plugins=[\"$FORCED\"]" >> "$GITHUB_OUTPUT"
             echo "web=true" >> "$GITHUB_OUTPUT"
@@ -49,7 +49,7 @@ jobs:
 
           echo "$CHANGED" | awk -F/ 'NF > 1 { print $1 }' | sort -u > /tmp/changed-tops.txt
           PLUGINS='[]'
-          for name in _template dns links mail maillink pt twofa; do
+          for name in _template dns links mail maillink notes pt twofa; do
             if grep -qx "$name" /tmp/changed-tops.txt; then
               PLUGINS="$(printf '%s' "$PLUGINS" | python3 -c "import json,sys; a=json.load(sys.stdin); a.append(sys.argv[1]); print(json.dumps(a))" "$name")"
             fi
