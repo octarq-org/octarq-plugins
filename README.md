@@ -55,7 +55,7 @@ pnpm install && pnpm check-types && pnpm test    # from the repository root
 1. Copy [`_template/`](_template/) (or use it as a reference).
 2. Rename the module, package, and `Name()`; implement your feature on the
    public `plugin.Context` seams.
-3. Full guide: [octarq/docs/PLUGINS.md](https://github.com/octarq-org/octarq/blob/main/docs/PLUGINS.md).
+3. Full guide: [Writing a plugin](https://docs.octarq.org/writing-a-plugin/).
 
 ## Contributing
 
