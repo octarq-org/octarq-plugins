@@ -1,5 +1,7 @@
 # octarq-plugin-maillink — the agent-native demo
 
+> **Status note (Pro):** In `octarq-pro`, this workflow is superseded by the built-in `webhookrelay` automation rule template (`mail.inbound` → `create_shortlink`). This plugin remains actively maintained as a minimal reference demo for community plugin authors.
+
 The flagship **"look what a plugin can do"** demo for [Octarq](https://github.com/octarq-org/octarq).
 
 **When an email arrives → Octarq auto-shortens the first link in it → your AI agent
