@@ -20,10 +20,12 @@ Every plugin can also expose its tools to AI agents over MCP.
 | [**mail**](mail/) | **Mail** — mailboxes on your own domains, SMTP senders, inbound webhooks, templates, and a reading client. |
 | [**dns**](dns/) | **DNS** — domains, providers, records, email authentication presets, and DDNS tokens. |
 | [**twofa**](twofa/) | **2FA Vault** — centralized TOTP authenticator vault for infrastructure & shared accounts, AES-256-GCM encrypted, live countdown UI, and MCP tools for AI agents. |
-| [**maillink**](maillink/) | **Agent-native demo** — auto-shortens the first link in each inbound email (via the links service) and exposes `list_email_links` over MCP. |
+| [**maillink**](maillink/) | **Agent-native demo** — auto-shortens the first link in each inbound email (via the links service) and exposes `list_email_links` over MCP. *(In `octarq-pro`, superseded by `webhookrelay` automation rule templates; kept here as a reference plugin.)* |
 | [**notes**](notes/) | **Ontology entity example** — declares one `Note` entity and gets its REST API, catalog entry, and MCP tools from the `ontology` plugin. |
 | [**pt**](pt/) | **PT accounts** — encrypted private-tracker credentials, one-click login, daily sign-in, and level / traffic / ratio / bonus readout. |
 | [**_template**](_template/) | Starter to copy when writing your own plugin. |
+
+> **Deprecated connectors (`telegram`, `webhook`):** Previously standalone notification plugins are now built directly into Octarq Core (**Settings → Notifications & Alerts** and **Settings → Webhooks & Relays**). Configure them in Core instead of mounting separate plugins.
 
 ## Use a plugin
 
