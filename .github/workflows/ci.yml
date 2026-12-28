@@ -62,6 +62,13 @@ jobs:
             echo "web=false" >> "$GITHUB_OUTPUT"
           fi
 
+  core-pin:
+    name: Core pin check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/check-core-pin.sh
+
   go:
     name: Go build, vet & test
     needs: changes
