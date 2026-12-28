@@ -5,7 +5,7 @@ go 1.27.3
 require (
 	github.com/danielgtaylor/huma/v2 v2.38.0
 	github.com/glebarez/sqlite v1.11.0
-	github.com/octarq-org/octarq/server v0.8.1-0.20261213162908-aed73843b3c7
+	github.com/octarq-org/octarq/server v0.8.1-0.20261227140309-99e185a8ed98
 	gorm.io/gorm v1.31.2
 )
 
