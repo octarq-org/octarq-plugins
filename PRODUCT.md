@@ -1,0 +1,102 @@
+# Product — Octarq Plugins
+
+Octarq Plugins provides the official feature plugins (`dns`, `links`, `mail`, `twofa`, `pt`) and framework reference plugins (`maillink`, `notes`, `_template`) for [Octarq](https://github.com/octarq-org/octarq) and Octarq Pro. Each plugin pairs an independent Go module (built with `GOWORK=off` against a pinned `octarq/server` version) with an `@octarq/plugin-sdk` React package composed at build time without forking.
+
+## Target Personas
+
+1. **Workspace Owner / Admin**: Connects DNS providers, manages domain routing, creates workspace short links, configures mailboxes and SMTP senders, reviews abuse reports, and grants workspace access.
+2. **Workspace Member**: Reads shared domain, link, mail, and shared 2FA TOTP views within assigned workspace permissions without changing workspace-wide credentials.
+3. **Personal Account Owner**: Stores and manages personal 2FA TOTP credentials and private-tracker (`pt`) accounts inside a user-scoped personal space, and opts in to sharing selected 2FA entries with a workspace.
+4. **AI Agent (MCP)**: Connects through Octarq's MCP endpoint using a workspace or personal token to list domains/links/mailboxes/mail links, compute shared 2FA codes, check tracker status, and run approved actions without exposing raw secrets.
+
+## Official Plugin User Stories & End-to-End Paths
+
+### 1. DNS & Domain Management (`dns` — `/admin/domains`)
+
+- **Who**: Workspace Owner / Admin (manage providers, domains, records, email DNS blueprints, and DDNS tokens), Workspace Member (read domains), and AI Agent (`octarq_network__list_domains`, `octarq_network__set_dns_record`).
+- **Path**:
+  1. Sign in as a Workspace Owner or Admin and open `/admin/domains`.
+  2. Connect a Cloudflare or DNSPod provider account in Settings, then click **Sync Cloudflare** or **Add Domain** to import zones.
+  3. Toggle **Link** and **Mail** routing per domain, manage records under **DNS Records**, run **Verify DNS Setup** or **One-Click Auto-Fix**, and issue **Dynamic DNS** tokens as needed.
+
+- **Entry criteria**: An authenticated Workspace Owner or Admin loads `/admin/domains` with the `dns` plugin mounted and active.
+- **Success state**: Domains sync or save into the workspace list, routing toggles and DNS records persist on the provider, and verification reports healthy SPF, DKIM, DMARC, and link-host resolution.
+- **Failure state**: When no DNS provider is connected, the empty state displays `"DNS changes run through a provider account — none is connected yet. Connect one to import or manage zones."` (zh: `"DNS 变更需要经过服务商账号 —— 当前尚未连接任何账号。先连接一个，才能导入或管理域名。"`). When verification or auto-fix fails, the UI displays `"Could not verify DNS setup. Check your network connection and try again."` (zh: `"无法校验 DNS 配置。请检查网络后重试。"`) or `"Could not apply DNS records automatically. Configure them manually or try again."` (zh: `"无法自动写入 DNS 解析记录。请手动配置或重试。"`).
+- **Exit criteria**: The created or synced domain, DNS records, and DDNS tokens remain visible after reload and match provider state.
+- **Evidence**: `cd dns && GOWORK=off go test ./... -race`, root `pnpm test`, `octarq-pro` `pnpm e2e:local e2e/dns-empty-state.spec.ts`, and a rendered screenshot of `/admin/domains`.
+
+### 2. Short Links & Click Analytics (`links` — `/admin/links`, `/admin/links/abuse`)
+
+- **Who**: Workspace Owner / Admin (create/edit/archive/delete links, manage reserved slugs, review abuse reports), Workspace Member (view links and analytics), and AI Agent (`octarq_network__list_links`, `octarq_network__create_link`, `octarq_network__get_link_analytics`).
+- **Path**:
+  1. Sign in to a workspace with at least one link-enabled domain and open `/admin/links`.
+  2. Click **New link**, enter a destination URL, select a routing host domain, configure optional slug, password, expiry, or geo/device routing rules, and save.
+  3. Inspect click metrics, QR codes, or CSV exports in `/admin/links`, and review reported links under `/admin/links/abuse`.
+
+- **Entry criteria**: An authenticated workspace member or admin opens `/admin/links` (or an admin opens `/admin/links/abuse`) with `links` and its required `dns` dependency mounted.
+- **Success state**: The short link saves, resolves on its configured host, records click analytics, and supports archive, export, and abuse-report triage.
+- **Failure state**: Submitting a link without a host in multi-tenant mode shows `"Host is required: pick a link host for this short link (this instance is multi-tenant)"` (zh: `"必须选择域名：本实例为多租户，短链必须选择一个域名"`). Mutation failures show `"Action failed. Try again."` (zh: `"操作失败，请重试。"`), missing GeoIP shows `"Geo data unavailable."` (zh: `"地理数据暂不可用。"`), and failed reserved-slug saves show `"Could not save settings; retry the request"` (EN-only fallback in `links/web/pages/index.tsx`).
+- **Exit criteria**: Saved links persist across reloads, redirect traffic to the target URL, and abuse reports transition cleanly between open, reviewed, and dismissed states.
+- **Evidence**: `cd links && GOWORK=off go test ./... -race`, root `pnpm test`, `octarq-pro` `pnpm e2e:local e2e/links-crud.spec.ts`, and a rendered screenshot of `/admin/links`.
+
+### 3. Domain Mailboxes & Outbound SMTP (`mail` — `/admin/mail`)
+
+- **Who**: Workspace Owner / Admin (create mailboxes, configure inbound webhooks, SMTP senders, and suppression lists), Workspace Member (read inbox, compose, reply), and AI Agent (`octarq_network__list_mailboxes`, `octarq_network__list_emails`, `octarq_identity__get_latest_otp`).
+- **Path**:
+  1. Sign in to a workspace with a mail-enabled domain and open `/admin/mail`.
+  2. Click **New mailbox**, choose a prefix and mail domain, and save to receive an inbound address and webhook URL.
+  3. Read received messages, extract OTP codes or AI summaries, or click **Compose** to send through a configured SMTP sender.
+
+- **Entry criteria**: An authenticated workspace user opens `/admin/mail` with `mail`, `dns`, and `links` mounted.
+- **Success state**: Mailboxes save and receive inbound email, outbound mail dispatches via SMTP, and AI summaries or OTP codes render in the reading pane.
+- **Failure state**: Opening mailbox creation without a mail-enabled domain shows `"No mail-enabled hosts. Configure your custom domain first."` (zh: `"没有已启用邮件的主机。请先配置你的自定义域名。"`). Submitting without required fields shows `"Prefix and domain are required"` (zh: `"前缀和域名为必填项"`), and failed AI summarization shows `"Could not generate AI summary. Try again."` (zh: `"无法生成 AI 摘要，请重试。"`).
+- **Exit criteria**: Mailboxes, inbound messages, notes, drafts, and suppression entries persist across reloads without exposing raw credentials.
+- **Evidence**: `cd mail && GOWORK=off go test ./... -race`, root `pnpm test`, `octarq-pro` `pnpm e2e:local e2e/mail-empty-state.spec.ts`, and a rendered screenshot of `/admin/mail`.
+
+### 4. 2FA / TOTP Authenticator Vault (`twofa` — `/admin/personal/twofa`)
+
+- **Who**: Personal Account Owner (create, edit, pin, import/export, reveal, delete, and share TOTP entries), Workspace Member (read live codes for workspace-shared entries), and AI Agent (`get_2fa_code`, `list_2fa_accounts`, `verify_2fa_code` for workspace-shared entries only).
+- **Path**:
+  1. Sign in and open `/admin/personal/twofa`.
+  2. Click **Add Account**, enter a title and Base32 secret (or paste an `otpauth://totp/` URI), and save; or use **Import / Export** for batch `otpauth://` lines.
+  3. Copy live 6-digit codes, pin frequent entries, reveal QR codes with audit logging, or toggle **Shared with workspace** to expose codes to workspace members and MCP agents.
+
+- **Entry criteria**: An authenticated user opens `/admin/personal/twofa` with `twofa` and Core `VaultService` active.
+- **Success state**: TOTP secrets seal in the vault, live countdown codes compute accurately every 30 seconds, and shared entries appear to workspace members and MCP tools.
+- **Failure state**: Missing fields show `"Account name is required"` (zh: `"凭证名称不能为空"`) or `"Secret is required"` (zh: `"密钥种子不能为空"`). Invalid provisioning URIs show `"URI must start with otpauth://totp/"` (zh: `"链接格式错误：必须以 otpauth://totp/ 开头"`) or `"No valid otpauth:// lines found."` (zh: `"未发现有效的 otpauth:// 链接。"`), and failed sharing toggles show `"Could not update sharing."` (zh: `"共享状态更新失败。"`).
+- **Exit criteria**: Added or imported accounts persist encrypted in the vault, shared flags synchronize across sessions, and unshared personal entries remain hidden from workspace MCP calls.
+- **Evidence**: `cd twofa && GOWORK=off go test ./... -race`, root `pnpm test`, `octarq-pro` `pnpm e2e:local e2e/twofa-crud.spec.ts`, and a rendered screenshot of `/admin/personal/twofa`.
+
+### 5. Private-Tracker Account Manager (`pt` — `/admin/personal/pt`)
+
+- **Who**: Personal Account Owner (add sites, verify logins, run daily sign-in, refresh traffic statistics) and AI Agent (`pt_list_trackers`, `pt_tracker_status`, `pt_tracker_history`, `pt_signin`, `pt_refresh_stats`).
+- **Path**:
+  1. Sign in and open `/admin/personal/pt`.
+  2. Click **Add site**, enter the site address, run **Check address**, select the site type, provide credentials or browser cookies, and save.
+  3. Trigger **Sign in now**, **Refresh data**, **Sign in all**, or **Refresh all stats**, and inspect traffic and sign-in history tabs.
+
+- **Entry criteria**: An authenticated user with a provisioned personal space opens `/admin/personal/pt` with `pt` and Core `VaultService` active.
+- **Success state**: Tracker credentials seal in the vault, daily sign-ins record outcomes, and upload, download, ratio, and bonus snapshots update in the overview and history tables.
+- **Failure state**: Missing site type shows `"Choose the site type."` (zh: `"请选择站点类型。"`), and list-load failures show `"The accounts could not be loaded."` (zh: `"无法加载账号列表。"`). Site detection issues show `"The site shows an anti-bot challenge. Save the site, then paste a cookie."` (zh: `"站点有反爬挑战。请先保存站点，再粘贴 Cookie。"`) or `"The site did not answer. Check the address and the network."` (zh: `"站点没有响应。请检查地址和网络。"`). Unsupported sign-in shows `"This site has no public sign-in endpoint."` (zh: `"该站点没有公开的签到接口。"`), and disabled scheduling shows `"The scheduler is unavailable on this instance."` (zh: `"当前实例未启用定时任务。"`).
+- **Exit criteria**: Tracker sites, encrypted cookies, and sign-in/traffic snapshots persist across reloads, and deleting a site destroys its saved credentials and history.
+- **Evidence**: `cd pt && GOWORK=off go test ./... -race`, root `pnpm test`, `octarq-pro` `pnpm e2e:local e2e/pt-crud.spec.ts`, and a rendered screenshot of `/admin/personal/pt`.
+
+### 6. Framework Reference Plugins (`maillink`, `notes`, `_template`)
+
+- **Who**: Workspace Owner / Admin, AI Agent (`list_email_links` in `maillink`; ontology MCP tools for `notes`), and Community Plugin Authors (`_template`).
+- **Path**:
+  1. `maillink` (`/admin/maillink`): Subscribes to inbound email via `OnEmail` (`mail.inbound` event), shortens the first detected URL through `links.create` (`linkscontract.ServiceCreate`), stores `MailLink` records, and exposes `list_email_links` over MCP.
+  2. `notes` (`/admin/data/notes`): Declares a `Note` entity (`title`, `body`, `pinned`) against the `ontology` seam (`Requires: []string{"ontology"}`), automatically serving `/api/data/notes`, `/admin/data/notes`, menu items, and MCP tools.
+  3. `_template` (`/admin/myplugin`): Provides a starter `plugin.Plugin` (`GET /api/myplugin/ping`) and `UIPlugin` layout for custom build-time composition.
+
+- **Entry criteria**: Each reference plugin builds independently with `GOWORK=off` and mounts into a host satisfying its declared `Requires` seams (`links` for `maillink`, `ontology` for `notes`).
+- **Success state**: `maillink` auto-creates short links on inbound emails and lists them at `/admin/maillink`; `notes` serves full CRUD at `/admin/data/notes`; `_template` renders its ping card at `/admin/myplugin`.
+- **Failure state**: On empty inboxes, `maillink` renders `"No links yet. They appear here when an email containing a URL arrives."` (zh: `"还没有短链。当收到含 URL 的邮件时会出现在这里。"`), and request failures render SDK `TableError` `"Failed to load data"` (zh: `"数据加载失败"`; `maillink/web/i18n.ts` has no plugin-specific error keys). When `notes` is undeclared or unreadable, `ontology` renders `"This page is not available."` / `"The entity is not declared, or you cannot read it."` (zh: `"此页面不可用。"` / `"该实体未声明，或你无权读取。"`), and failed saves render `"The record was not saved."` (zh: `"记录未保存。"`). On gated states, `_template` renders SDK `LockedFallback` `"{{feature}} is not available or disabled in this installation."` (zh: `"{{feature}} 在此安装中不可用或已禁用。"`), while `maillink` backend validation rejects missing host SPI with `"maillink: host SPI is required"` (`[backend-only EN]`).
+- **Exit criteria**: Disabling or unmounting any reference plugin removes its menu and route surface cleanly without breaking host startup.
+- **Evidence**: `cd maillink && GOWORK=off go build ./... && GOWORK=off go test ./... -race`, `cd notes && GOWORK=off go build ./... && GOWORK=off go test ./... -race`, `cd _template && GOWORK=off go build ./...`, and root `pnpm check-types && pnpm test`.
+
+## Acceptance Anchor Policy
+
+Plugin routes follow the four route gate states specified in `octarq/packages/plugin-sdk/SPEC.md` (D-02): `unlicensed`, `denied`, `unavailable`, and `disabled`. Every plugin page must handle those gate states through `@octarq/plugin-sdk` primitives rather than rendering raw transport errors or blank screens.
+
+The host shell renders canonical gate titles for `disabled` (`"Plugin disabled"` / `"插件已停用"`), `unavailable` (`"Not part of this build"` / `"此版本未包含"`), and `denied` (`"Access denied"` / `"无权访问"`), tracked in `octarq-org/octarq#993` and `octarq-org/octarq-pro#903`.
