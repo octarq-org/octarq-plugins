@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "0 2 * * *"
   workflow_dispatch:
     inputs:
       plugin:
@@ -15,6 +17,7 @@ on:
 jobs:
   changes:
     name: Detect changed plugins
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     outputs:
       plugins: ${{ steps.detect.outputs.plugins }}
@@ -62,10 +65,41 @@ jobs:
             echo "web=false" >> "$GITHUB_OUTPUT"
           fi
 
+  core-pin:
+    name: Core pin check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/check-core-pin.sh
+
+  core-contract:
+    name: Core contract smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: [_template, dns, links, mail, maillink, notes, pt, twofa]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: octarq-org/octarq
+          ref: main
+          path: _octarq
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: _octarq/server/go.mod
+          cache-dependency-path: |
+            _octarq/server/go.sum
+            ${{ matrix.plugin }}/go.sum
+      - run: ./scripts/check-core-contract.sh _octarq/server ${{ matrix.plugin }}
+
   go:
     name: Go build, vet & test
     needs: changes
-    if: needs.changes.outputs.plugins != '[]'
+    if: github.event_name != 'schedule' && needs.changes.outputs.plugins != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -92,7 +126,7 @@ jobs:
   web:
     name: Web type-check & tests
     needs: changes
-    if: needs.changes.outputs.web == 'true'
+    if: github.event_name != 'schedule' && needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
