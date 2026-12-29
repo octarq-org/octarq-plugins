@@ -12,6 +12,7 @@ Conventions for official plugins (`dns`, `links`, `mail`, `maillink`, `pt`, `two
 ## Verify before saying "done"
 
 Run these inside your worktree and confirm they pass:
+- From repo root: `node scripts/acceptance-guard.mjs` — `PRODUCT.md` five-line pass criteria and the PR evidence gate (`docs/ACCEPTANCE-GUARD.md`)
 - Frontend (from repo root):
   - `pnpm check-types`
   - `pnpm lint:ui`

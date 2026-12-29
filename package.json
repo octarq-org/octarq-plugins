@@ -9,7 +9,8 @@
     "check-types": "pnpm -r --filter './*/web' exec tsc --noEmit",
     "typecheck": "pnpm check-types",
     "lint:ui": "node scripts/lint-design-system.mjs",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:acceptance": "node scripts/acceptance-guard.mjs"
   },
   "devDependencies": {
     "@base-ui/react": "1.6.0",
