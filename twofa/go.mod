@@ -5,7 +5,7 @@ go 1.27.5
 require (
 	github.com/glebarez/sqlite v1.11.0
 	github.com/modelcontextprotocol/go-sdk v1.6.1
-	github.com/octarq-org/octarq/server v0.8.1-0.20261228161351-8a0473d12ff9
+	github.com/octarq-org/octarq/server v0.8.1-0.20261229045918-c42fe38f6490
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
 	gorm.io/gorm v1.31.2
 )

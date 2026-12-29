@@ -2,7 +2,7 @@ module github.com/octarq-org/octarq-plugin-template
 
 go 1.27.5
 
-require github.com/octarq-org/octarq/server v0.8.1-0.20261228161351-8a0473d12ff9
+require github.com/octarq-org/octarq/server v0.8.1-0.20261229045918-c42fe38f6490
 
 require (
 	cloud.google.com/go v0.123.0 // indirect
