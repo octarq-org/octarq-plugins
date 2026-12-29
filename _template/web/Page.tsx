@@ -3,7 +3,7 @@ import {
   PageShell,
   PageCard,
   Skeleton,
-  LockedFallback,
+  LoadFailure,
   useTranslation,
 } from "@octarq/plugin-sdk";
 
@@ -30,10 +30,10 @@ export default function MyPluginPage() {
       .catch(() => setStatus(0));
   }, []);
 
-  if (status === 402 || status === 404) {
+  if (status !== null) {
     return (
       <PageShell title={t("myplugin.pageTitle", "My Plugin")}>
-        <LockedFallback
+        <LoadFailure
           status={status}
           feature={t("myplugin.feature", "My Plugin")}
           description={t("myplugin.description", "A starter Octarq plugin.")}
