@@ -16,27 +16,44 @@ export default function MyPluginPage() {
   const { t } = useTranslation();
   const [ping, setPing] = useState<Ping | null>(null);
   const [status, setStatus] = useState<number | null>(null);
+  const [loadError, setLoadError] = useState<unknown>(null);
 
-  useEffect(() => {
+  const load = () => {
     fetch("/api/myplugin/ping", { credentials: "same-origin" })
       .then((res) => {
         if (!res.ok) {
           setStatus(res.status);
+          setLoadError(
+            res.status === 401 || res.status === 429 || res.status >= 500
+              ? null
+              : new Error(res.statusText || `HTTP ${res.status}`),
+          );
           return null;
         }
+        setStatus(null);
+        setLoadError(null);
         return res.json() as Promise<Ping>;
       })
       .then((data) => data && setPing(data))
-      .catch(() => setStatus(0));
+      .catch((err: unknown) => {
+        setStatus(0);
+        setLoadError(err);
+      });
+  };
+
+  useEffect(() => {
+    load();
   }, []);
 
   if (status !== null) {
     return (
       <PageShell title={t("myplugin.pageTitle", "My Plugin")}>
         <LoadFailure
+          error={loadError}
           status={status}
           feature={t("myplugin.feature", "My Plugin")}
           description={t("myplugin.description", "A starter Octarq plugin.")}
+          onRetry={load}
         />
       </PageShell>
     );

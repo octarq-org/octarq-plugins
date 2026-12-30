@@ -34,7 +34,10 @@ export default function MailLinksPage() {
   const load = useCallback(() => {
     setError(null);
     req<MailLink[]>("GET", "/api/maillink/recent")
-      .then((rows) => setLinks(rows))
+      .then((rows) => {
+        setStatus(null);
+        setLinks(rows);
+      })
       .catch((err: unknown) => {
         const code = err instanceof ApiError ? err.status : 0;
         if (code === 402 || code === 403 || code === 404) setStatus(code);

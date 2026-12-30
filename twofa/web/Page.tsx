@@ -41,6 +41,7 @@ export default function TwoFAPage() {
   const fetchAccounts = useCallback(async () => {
     try {
       setAccounts(await req<AccountSummary[]>("GET", `${API_BASE}/accounts`));
+      setStatus(null);
       setLoading(false);
     } catch (err: unknown) {
       setStatus(err instanceof ApiError ? err.status : 0);
