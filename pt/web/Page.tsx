@@ -5,7 +5,6 @@ import {
   Empty,
   Input,
   LoadFailure,
-  LockedFallback,
   PageEmpty,
   PageShell,
   Select,
@@ -285,37 +284,17 @@ export default function PTPage() {
     );
   }
 
-  if (status === 402 || status === 404) {
-    return (
-      <PageShell
-        title={t("pageTitle", "PT Accounts")}
-        description={t("pageDescription", "Private-tracker accounts: logins, daily sign-in, and traffic statistics.")}
-      >
-        <LockedFallback
-          status={status}
-          feature={t("pageTitle", "PT Accounts")}
-          description={t("pageDescription", "Private-tracker accounts: logins, daily sign-in, and traffic statistics.")}
-        />
-      </PageShell>
-    );
-  }
-
   if (status !== null) {
-    const forbidden = status === 403;
     return (
       <PageShell
         title={t("pageTitle", "PT Accounts")}
         description={t("pageDescription", "Private-tracker accounts: logins, daily sign-in, and traffic statistics.")}
-        action={headerAction}
       >
         <LoadFailure
           status={status}
           feature={t("pageTitle", "PT Accounts")}
           description={t("pageDescription", "Private-tracker accounts: logins, daily sign-in, and traffic statistics.")}
-          errorText={forbidden ? t("errorForbidden", "You do not have permission.") : t("loadFailedReason", "The accounts could not be loaded.")}
-          deniedTitle={t("errorForbidden", "You do not have permission.")}
-          deniedBody={t("loadFailedReason", "The accounts could not be loaded.")}
-          onRetry={forbidden ? undefined : () => void load()}
+          onRetry={() => void load()}
         />
       </PageShell>
     );

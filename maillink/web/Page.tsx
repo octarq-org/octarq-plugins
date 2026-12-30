@@ -11,7 +11,7 @@ import {
   TableEmpty,
   TableError,
   TableSkeleton,
-  LockedFallback,
+  LoadFailure,
   useTranslation,
   req,
   ApiError,
@@ -37,17 +37,22 @@ export default function MailLinksPage() {
       .then((rows) => setLinks(rows))
       .catch((err: unknown) => {
         const code = err instanceof ApiError ? err.status : 0;
-        if (code === 402 || code === 404) setStatus(code);
+        if (code === 402 || code === 403 || code === 404) setStatus(code);
         else setError(code);
       });
   }, []);
 
   useEffect(load, [load]);
 
-  if (status === 402 || status === 404) {
+  if (status !== null) {
     return (
-      <PageShell title={t("maillink.pageTitle", "Mail Links")}>
-        <LockedFallback status={status} feature="Mail Links" description={t("maillink.pageDesc")} />
+      <PageShell title={t("maillink.pageTitle", "Mail Links")} description={t("maillink.pageDesc")}>
+        <LoadFailure
+          status={status}
+          feature="Mail Links"
+          description={t("maillink.pageDesc")}
+          onRetry={load}
+        />
       </PageShell>
     );
   }

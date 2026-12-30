@@ -5,7 +5,7 @@ import {
   Input,
   Empty,
   Skeleton,
-  LockedFallback,
+  LoadFailure,
   useTranslation,
   useToast,
   useConfirm,
@@ -145,13 +145,14 @@ export default function TwoFAPage() {
     });
   }, [accounts, searchTerm, selectedTag]);
 
-  if (status === 402 || status === 404) {
+  if (status !== null) {
     return (
-      <PageShell title={t("twofa.pageTitle", "2FA Vault")}>
-        <LockedFallback
+      <PageShell title={t("twofa.pageTitle", "2FA Vault")} description={t("twofa.pageDesc", "TOTP accounts that belong to you.")}>
+        <LoadFailure
           status={status}
           feature="2FA Vault"
           description={t("twofa.pageDesc", "TOTP accounts that belong to you.")}
+          onRetry={() => void fetchAccounts()}
         />
       </PageShell>
     );
