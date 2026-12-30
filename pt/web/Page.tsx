@@ -33,6 +33,7 @@ export default function PTPage() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState<number | null>(null);
+  const [loadError, setLoadError] = useState<unknown>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Tracker | undefined>(undefined);
@@ -50,8 +51,10 @@ export default function PTPage() {
       setTrackers(list.trackers ?? []);
       setOverview(summary);
       setStatus(null);
+      setLoadError(null);
     } catch (err) {
       setStatus(err instanceof ApiError ? err.status : 0);
+      setLoadError(err);
     } finally {
       setLoading(false);
     }
@@ -285,13 +288,22 @@ export default function PTPage() {
   }
 
   if (status !== null) {
+    const usesStatusCopy = status === 401 || status === 429 || status >= 500;
     return (
       <PageShell
         title={t("pageTitle", "PT Accounts")}
         description={t("pageDescription", "Private-tracker accounts: logins, daily sign-in, and traffic statistics.")}
       >
         <LoadFailure
+          error={usesStatusCopy ? null : loadError}
           status={status}
+          errorText={
+            usesStatusCopy
+              ? undefined
+              : loadError instanceof Error && loadError.message
+                ? loadError.message
+                : t("loadFailedReason", "The accounts could not be loaded.")
+          }
           feature={t("pageTitle", "PT Accounts")}
           description={t("pageDescription", "Private-tracker accounts: logins, daily sign-in, and traffic statistics.")}
           onRetry={() => void load()}

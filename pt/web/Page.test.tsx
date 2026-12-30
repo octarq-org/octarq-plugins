@@ -201,3 +201,13 @@ describe("PT page site link", () => {
     }
   });
 });
+
+describe("PT page load failure details", () => {
+  it("shows error details when loading fails", async () => {
+    vi.mocked(apiGet).mockRejectedValueOnce(new Error("tracker gateway down"));
+    renderPage();
+
+    expect(await screen.findByText("tracker gateway down")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /retry|try again/i })).toBeTruthy();
+  });
+});
