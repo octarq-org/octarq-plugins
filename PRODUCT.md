@@ -100,3 +100,9 @@ Octarq Plugins provides the official feature plugins (`dns`, `links`, `mail`, `t
 Plugin routes follow the four route gate states specified in `octarq/packages/plugin-sdk/SPEC.md` (D-02): `unlicensed`, `denied`, `unavailable`, and `disabled`. Every plugin page must handle those gate states through `@octarq/plugin-sdk` primitives rather than rendering raw transport errors or blank screens.
 
 The host shell renders canonical gate titles for `disabled` (`"Plugin disabled"` / `"插件已停用"`), `unavailable` (`"Not part of this build"` / `"此版本未包含"`), and `denied` (`"Access denied"` / `"无权访问"`), tracked in `octarq-org/octarq#993` and `octarq-org/octarq-pro#903`.
+
+## Merge Gating
+
+- `octarq` enforces `CI` and `Acceptance guard` as required status checks through a repository ruleset. `octarq-plugins` runs the same `scripts/acceptance-guard.mjs`, but a red check does not block a merge here.
+- A reviewer must confirm green checks and the evidence chain before merging in `octarq-plugins`.
+- The owner recorded this decision on 2026-12-30. The GitHub plan stays unchanged.
