@@ -34,14 +34,14 @@ if [[ ! "$head_sha" =~ ^[0-9a-f]{40}$ ]]; then
   exit 1
 fi
 
-non_dist_sha="$(git -C "$tmpdir" log -n 1 --format=%H FETCH_HEAD -- . ":(exclude)$DIST_PREFIX" 2>/dev/null || true)"
+non_dist_sha="$(git -C "$tmpdir" log -n 1 --format=%H FETCH_HEAD -- server ":(exclude)$DIST_PREFIX" 2>/dev/null || true)"
 if [[ -n "$non_dist_sha" && ! "$non_dist_sha" =~ ^[0-9a-f]{40}$ ]]; then
-  echo "FAIL: invalid non-dist commit SHA '$non_dist_sha' for $CORE_REF" >&2
+  echo "FAIL: invalid server commit SHA '$non_dist_sha' for $CORE_REF" >&2
   exit 1
 fi
 
 if [[ "$head_sha" != "$non_dist_sha" && -z "$non_dist_sha" ]]; then
-  echo "FAIL: no non-dist commit found in the latest $CORE_DEPTH commits of $CORE_REF (head=$head_sha)" >&2
+  echo "FAIL: no server commit found in the latest $CORE_DEPTH commits of $CORE_REF (head=$head_sha)" >&2
   exit 1
 fi
 
@@ -75,11 +75,11 @@ for mod in */go.mod; do
     if [[ "$head_sha" == "$pinned"* ]]; then
       echo "OK:   $dir pins $pinned"
     elif [[ -n "$non_dist_sha" && "$non_dist_sha" == "$pinned"* ]]; then
-      echo "OK:   $dir pins $pinned (latest non-dist commit; skipped dist-only HEAD $head_sha)"
+      echo "OK:   $dir pins $pinned (latest server commit; skipped HEAD $head_sha, which changes no server code)"
     else
       target_sha="${non_dist_sha:-$head_sha}"
       if [[ "$head_sha" != "$target_sha" ]]; then
-        echo "FAIL: $dir pins $pinned, octarq main latest non-dist commit is $target_sha (HEAD $head_sha is dist-only)"
+        echo "FAIL: $dir pins $pinned, octarq main latest server commit is $target_sha (HEAD $head_sha changes no server code)"
       else
         echo "FAIL: $dir pins $pinned, octarq main is $head_sha"
       fi
@@ -96,7 +96,7 @@ fi
 
 if [ "$status" -ne 0 ]; then
   if [[ -n "$non_dist_sha" && "$head_sha" != "$non_dist_sha" ]]; then
-    echo "core pin is behind octarq $CORE_REF non-dist commit $non_dist_sha (HEAD $head_sha is dist-only)" >&2
+    echo "core pin is behind octarq $CORE_REF server commit $non_dist_sha (HEAD $head_sha changes no server code)" >&2
   else
     echo "core pin is behind octarq $CORE_REF ($head_sha)" >&2
   fi
