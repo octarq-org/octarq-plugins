@@ -5,12 +5,43 @@ shopt -s nullglob
 CORE_REMOTE="${CORE_REMOTE:-https://github.com/octarq-org/octarq.git}"
 CORE_REF="${CORE_REF:-refs/heads/main}"
 CORE_MODULE="github.com/octarq-org/octarq/server"
+CORE_DEPTH="${CORE_DEPTH:-50}"
+DIST_PREFIX="server/webembed/dist"
 
 cd "$(dirname "$0")/.."
 
-head_sha="$(git ls-remote "$CORE_REMOTE" "$CORE_REF" | awk -v ref="$CORE_REF" '$2 == ref { print $1; exit }')" || head_sha=""
+if ! [[ "$CORE_DEPTH" =~ ^[1-9][0-9]*$ ]]; then
+  echo "FAIL: CORE_DEPTH must be a positive integer, got '$CORE_DEPTH'" >&2
+  exit 1
+fi
+
+tmpdir="$(mktemp -d)"
+trap 'rm -rf "$tmpdir"' EXIT
+
+if ! git -C "$tmpdir" init --quiet; then
+  echo "FAIL: cannot initialize temporary git repository" >&2
+  exit 1
+fi
+
+if ! git -C "$tmpdir" fetch --quiet --depth="$CORE_DEPTH" "$CORE_REMOTE" "$CORE_REF"; then
+  echo "FAIL: cannot fetch $CORE_REF (depth=$CORE_DEPTH) from $CORE_REMOTE" >&2
+  exit 1
+fi
+
+head_sha="$(git -C "$tmpdir" rev-parse --verify FETCH_HEAD 2>/dev/null || true)"
 if [[ ! "$head_sha" =~ ^[0-9a-f]{40}$ ]]; then
   echo "FAIL: cannot resolve valid commit SHA for $CORE_REF from $CORE_REMOTE" >&2
+  exit 1
+fi
+
+non_dist_sha="$(git -C "$tmpdir" log -n 1 --format=%H FETCH_HEAD -- . ":(exclude)$DIST_PREFIX" 2>/dev/null || true)"
+if [[ -n "$non_dist_sha" && ! "$non_dist_sha" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "FAIL: invalid non-dist commit SHA '$non_dist_sha' for $CORE_REF" >&2
+  exit 1
+fi
+
+if [[ "$head_sha" != "$non_dist_sha" && -z "$non_dist_sha" ]]; then
+  echo "FAIL: no non-dist commit found in the latest $CORE_DEPTH commits of $CORE_REF (head=$head_sha)" >&2
   exit 1
 fi
 
@@ -43,9 +74,16 @@ for mod in */go.mod; do
     fi
     if [[ "$head_sha" == "$pinned"* ]]; then
       echo "OK:   $dir pins $pinned"
+    elif [[ -n "$non_dist_sha" && "$non_dist_sha" == "$pinned"* ]]; then
+      echo "OK:   $dir pins $pinned (latest non-dist commit; skipped dist-only HEAD $head_sha)"
     else
-      echo "FAIL: $dir pins $pinned, octarq main is $head_sha"
-      echo "      fix: (cd $dir && go get $CORE_MODULE@$head_sha && go mod tidy)"
+      target_sha="${non_dist_sha:-$head_sha}"
+      if [[ "$head_sha" != "$target_sha" ]]; then
+        echo "FAIL: $dir pins $pinned, octarq main latest non-dist commit is $target_sha (HEAD $head_sha is dist-only)"
+      else
+        echo "FAIL: $dir pins $pinned, octarq main is $head_sha"
+      fi
+      echo "      fix: (cd $dir && go get $CORE_MODULE@$target_sha && go mod tidy)"
       status=1
     fi
   done <<< "$vers"
@@ -57,6 +95,10 @@ if [ "$checked" -eq 0 ]; then
 fi
 
 if [ "$status" -ne 0 ]; then
-  echo "core pin is behind octarq $CORE_REF ($head_sha)" >&2
+  if [[ -n "$non_dist_sha" && "$head_sha" != "$non_dist_sha" ]]; then
+    echo "core pin is behind octarq $CORE_REF non-dist commit $non_dist_sha (HEAD $head_sha is dist-only)" >&2
+  else
+    echo "core pin is behind octarq $CORE_REF ($head_sha)" >&2
+  fi
 fi
 exit "$status"
