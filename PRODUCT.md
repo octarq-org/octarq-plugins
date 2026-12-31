@@ -1,6 +1,6 @@
 # Product — Octarq Plugins
 
-Octarq Plugins provides the official feature plugins (`dns`, `links`, `mail`, `twofa`, `pt`) and framework reference plugins (`maillink`, `notes`, `_template`) for [Octarq](https://github.com/octarq-org/octarq) and Octarq Pro. Each plugin pairs an independent Go module (built with `GOWORK=off` against a pinned `octarq/server` version) with an `@octarq/plugin-sdk` React package composed at build time without forking.
+Octarq Plugins provides the official feature plugins (`dns`, `links`, `llmgateway`, `mail`, `twofa`, `pt`) and framework reference plugins (`maillink`, `notes`, `_template`) for [Octarq](https://github.com/octarq-org/octarq) and Octarq Pro. Each plugin pairs an independent Go module (built with `GOWORK=off` against a pinned `octarq/server` version) with an `@octarq/plugin-sdk` React package composed at build time without forking.
 
 ## Target Personas
 
@@ -81,7 +81,21 @@ Octarq Plugins provides the official feature plugins (`dns`, `links`, `mail`, `t
 - **Exit criteria**: Tracker sites, encrypted cookies, and sign-in/traffic snapshots persist across reloads, and deleting a site destroys its saved credentials and history.
 - **Evidence**: `cd pt && GOWORK=off go test ./... -race`, root `pnpm test`, `octarq-pro` `pnpm e2e:local e2e/pt-crud.spec.ts`, and a rendered screenshot of `/admin/personal/pt`.
 
-### 6. Framework Reference Plugins (`maillink`, `notes`, `_template`)
+### 6. Model Gateway & Pricing (`llmgateway` — `/settings/gateway`)
+
+- **Who**: Workspace Owner / Admin (connect model providers, configure protocol endpoints, set defaults, test connectivity, inspect read-only `models.dev` prices), Workspace Member / Coding Agent (call `/v1/chat/completions`, `/v1/responses`, `/v1/messages`, `/v1beta/models/{model}:generateContent`, `/v1/opencode/config` with a workspace token or virtual key).
+- **Path**:
+  1. Sign in as a Workspace Owner or Admin and open `/settings/gateway`.
+  2. Click **Add provider**, pick a backend preset (`openai`, `anthropic`, `gemini`, `deepseek`, `openrouter`, `groq`, `ollama`, or `custom`), enter a routing slug and API key, review protocol URLs, load models, and save.
+  3. Click **Test** or **Make default**, inspect the read-only **Model prices** table, and point coding agents at the displayed `/v1` and `/v1beta` endpoints using bare model names or `<slug>/<model>` prefixes.
+
+- **Entry criteria**: An authenticated Workspace Owner or Admin loads `/settings/gateway` with `llmgateway` mounted and active.
+- **Success state**: Provider credentials seal in `VaultService`, native streaming passthrough serves configured protocols (with Chat translation fallback when only `Chat URL` is set), virtual keys enforce pre-flight `SpendLedger.AuthorizeTurn` and post-stream spend recording, and `contracts.ServiceModelPricing` answers billable rates.
+- **Failure state**: When no provider is configured, the empty state displays `"No provider yet. Add one to start."` (zh: `"还没有提供商。添加一个即可开始。"`). Model discovery failures show `"The provider did not list its models. Check the preset, endpoint URLs, and API key."` (zh: `"提供商没有返回模型列表。请检查后端预设、接口地址和 API 密钥。"`), and initial load errors render the SDK `LoadFailure` card with retry recovery.
+- **Exit criteria**: Providers, slugs, protocol URLs, and default selection persist across reloads without exposing raw keys, and agent requests route strictly within the caller's workspace.
+- **Evidence**: `cd llmgateway && GOWORK=off go test ./... -race`, root `pnpm check-types && pnpm lint:ui && pnpm test`.
+
+### 7. Framework Reference Plugins (`maillink`, `notes`, `_template`)
 
 - **Who**: Workspace Owner / Admin, AI Agent (`list_email_links` in `maillink`; ontology MCP tools for `notes`), and Community Plugin Authors (`_template`).
 - **Path**:
