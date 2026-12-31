@@ -37,6 +37,12 @@ func (m *mockMailLLMProvider) Complete(_ context.Context, req llmprovider.Reques
 	return m.resp, m.err
 }
 
+type testLLMGateway func(orgID uint) (llmprovider.Provider, error)
+
+func (f testLLMGateway) Provider(_ context.Context, orgID uint) (llmprovider.Provider, error) {
+	return f(orgID)
+}
+
 func setupMailAITestHarness(t *testing.T, llmFn func(uint) (llmprovider.Provider, error)) (*Plugin, *gorm.DB, http.Handler) {
 	t.Helper()
 	db, err := gorm.Open(sqlite.Open("file:"+t.Name()+"?mode=memory&cache=shared"), &gorm.Config{})
@@ -52,9 +58,14 @@ func setupMailAITestHarness(t *testing.T, llmFn func(uint) (llmprovider.Provider
 	api := humago.New(mux, huma.DefaultConfig("MailTest", "1.0.0"))
 
 	p.Mount(nil, &plugin.Context{
-		DB:                db,
-		Huma:              api,
-		LLMProviderForOrg: llmFn,
+		DB:   db,
+		Huma: api,
+		Lookup: func(name string) (any, bool) {
+			if name != plugin.ServiceLLMProvider || llmFn == nil {
+				return nil, false
+			}
+			return testLLMGateway(llmFn), true
+		},
 		Host: &plugin.TestHost{
 			SessionMock: &plugin.TestSession{
 				OrgIDFn: func(r *http.Request) uint {

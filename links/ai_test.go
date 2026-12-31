@@ -30,6 +30,12 @@ func (s *stubLLMProvider) Complete(ctx context.Context, req llmprovider.Request)
 	return s.completeFn(ctx, req)
 }
 
+type testLLMGateway func(orgID uint) (llmprovider.Provider, error)
+
+func (f testLLMGateway) Provider(_ context.Context, orgID uint) (llmprovider.Provider, error) {
+	return f(orgID)
+}
+
 func setupLinksAIHTTP(t *testing.T, resolver func(orgID uint) (llmprovider.Provider, error)) (*Plugin, *http.ServeMux) {
 	t.Helper()
 	seed, _ := setupFullLinksTestDB(t)
@@ -56,8 +62,13 @@ func setupLinksAIHTTP(t *testing.T, resolver func(orgID uint) (llmprovider.Provi
 			EventsMock:   &plugin.TestEvents{},
 			SettingsMock: &plugin.TestSettings{},
 		},
-		Huma:              api,
-		LLMProviderForOrg: resolver,
+		Huma: api,
+		Lookup: func(name string) (any, bool) {
+			if name != plugin.ServiceLLMProvider || resolver == nil {
+				return nil, false
+			}
+			return testLLMGateway(resolver), true
+		},
 	}
 	p.Mount(nil, pctx)
 	return p, mux

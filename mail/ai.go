@@ -9,6 +9,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	"github.com/octarq-org/octarq/server/llmprovider"
+	"github.com/octarq-org/octarq/server/plugin"
 )
 
 type MailAIStatusInput struct {
@@ -29,9 +30,10 @@ type MailAIStatusOutput struct {
 	Body MailAIStatusOutputBody
 }
 
-func (p *Plugin) aiStatus(_ context.Context, input *MailAIStatusInput) (*MailAIStatusOutput, error) {
+func (p *Plugin) aiStatus(ctx context.Context, input *MailAIStatusInput) (*MailAIStatusOutput, error) {
 	out := &MailAIStatusOutput{}
-	if input.Ctx == nil || p.ctx == nil || p.ctx.LLMProviderForOrg == nil || p.orgID == nil {
+	gateway := p.lookupLLMGateway()
+	if input.Ctx == nil || p.ctx == nil || gateway == nil || p.orgID == nil {
 		return out, nil
 	}
 	r, _ := humago.Unwrap(input.Ctx)
@@ -42,7 +44,7 @@ func (p *Plugin) aiStatus(_ context.Context, input *MailAIStatusInput) (*MailAIS
 	if orgID == 0 {
 		return out, nil
 	}
-	prov, err := p.ctx.LLMProviderForOrg(orgID)
+	prov, err := gateway.Provider(ctx, orgID)
 	if err != nil || prov == nil {
 		return out, nil
 	}
@@ -78,10 +80,11 @@ func (p *Plugin) aiSummarizeEmail(_ context.Context, input *AISummarizeEmailInpu
 		return nil, huma.Error401Unauthorized("Authentication required. Sign in to continue.")
 	}
 	orgID := p.orgID(r)
-	if p.ctx == nil || p.ctx.LLMProviderForOrg == nil {
+	gateway := p.lookupLLMGateway()
+	if gateway == nil {
 		return nil, huma.Error400BadRequest("AI is not configured. Add an LLM provider in Workspace → LLM Gateway.")
 	}
-	prov, err := p.ctx.LLMProviderForOrg(orgID)
+	prov, err := gateway.Provider(r.Context(), orgID)
 	if err != nil || prov == nil {
 		return nil, huma.Error400BadRequest("AI is not configured. Add an LLM provider in Workspace → LLM Gateway.")
 	}
@@ -120,4 +123,12 @@ func (p *Plugin) aiSummarizeEmail(_ context.Context, input *AISummarizeEmailInpu
 		return nil, huma.NewError(http.StatusBadGateway, "Could not complete AI request: "+err.Error()+". Retry or check AI configuration.")
 	}
 	return &AISummarizeEmailOutput{Body: AISummarizeEmailOutputBody{Summary: strings.TrimSpace(resp.Text)}}, nil
+}
+
+func (p *Plugin) lookupLLMGateway() plugin.LLMGateway {
+	gateway, ok := plugin.LookupAs[plugin.LLMGateway](p.ctx, plugin.ServiceLLMProvider)
+	if !ok {
+		return nil
+	}
+	return gateway
 }

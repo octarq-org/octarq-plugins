@@ -11,6 +11,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	"github.com/octarq-org/octarq/server/llmprovider"
+	"github.com/octarq-org/octarq/server/plugin"
 )
 
 const linkAITimeout = 60 * time.Second
@@ -71,10 +72,20 @@ func (p *Plugin) linksAIStatus(ctx context.Context, input *LinkAIStatusInput) (*
 			orgID = p.currentOrgID(r)
 		}
 	}
-	if p.ctx == nil || p.ctx.LLMProviderForOrg == nil || orgID == 0 {
+	gateway := p.lookupLLMGateway()
+	if gateway == nil || orgID == 0 {
 		return out, nil
 	}
-	prov, err := p.ctx.LLMProviderForOrg(orgID)
+	var reqCtx context.Context
+	if input != nil && input.Ctx != nil {
+		if r, _ := humago.Unwrap(input.Ctx); r != nil {
+			reqCtx = r.Context()
+		}
+	}
+	if reqCtx == nil {
+		reqCtx = context.Background()
+	}
+	prov, err := gateway.Provider(reqCtx, orgID)
 	if err != nil || prov == nil {
 		return out, nil
 	}
@@ -100,10 +111,11 @@ func (p *Plugin) suggestLinkSlug(ctx context.Context, input *LinkAISuggestSlugIn
 	if target == "" {
 		return nil, huma.Error400BadRequest("Target URL is required. Provide a valid destination URL.")
 	}
-	if p.ctx == nil || p.ctx.LLMProviderForOrg == nil {
+	gateway := p.lookupLLMGateway()
+	if gateway == nil {
 		return nil, huma.Error400BadRequest("AI is not configured. Add an LLM provider in Workspace → LLM Gateway.")
 	}
-	prov, err := p.ctx.LLMProviderForOrg(orgID)
+	prov, err := gateway.Provider(r.Context(), orgID)
 	if err != nil || prov == nil {
 		return nil, huma.Error400BadRequest("AI is not configured. Add an LLM provider in Workspace → LLM Gateway.")
 	}
@@ -160,4 +172,12 @@ func parseSlugList(text string) []string {
 		}
 	}
 	return out
+}
+
+func (p *Plugin) lookupLLMGateway() plugin.LLMGateway {
+	gateway, ok := plugin.LookupAs[plugin.LLMGateway](p.ctx, plugin.ServiceLLMProvider)
+	if !ok {
+		return nil
+	}
+	return gateway
 }
