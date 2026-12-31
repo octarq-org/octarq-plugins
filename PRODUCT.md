@@ -109,6 +109,21 @@ Octarq Plugins provides the official feature plugins (`dns`, `links`, `llmgatewa
 - **Exit criteria**: Disabling or unmounting any reference plugin removes its menu and route surface cleanly without breaking host startup.
 - **Evidence**: `cd maillink && GOWORK=off go build ./... && GOWORK=off go test ./... -race`, `cd notes && GOWORK=off go build ./... && GOWORK=off go test ./... -race`, `cd _template && GOWORK=off go build ./...`, and root `pnpm check-types && pnpm test`.
 
+### 8. WebAuthn Passkeys (`passkey` — `/admin/personal/passkeys`)
+
+- **Who**: Personal Account Owner (register, list, and delete personal WebAuthn passkeys, and sign in from the login page with a passkey).
+- **Path**:
+  1. Sign in and open `/admin/personal/passkeys`.
+  2. Enter a passkey name (1 to 80 characters), click **Add passkey**, and complete the browser WebAuthn registration prompt.
+  3. On the login page, click **Sign in with passkey** to sign in without a password (or advance to TOTP verification when two-factor authentication is enabled).
+  4. Delete a passkey from `/admin/personal/passkeys` after confirming in the confirmation dialog.
+
+- **Entry criteria**: An authenticated user opens `/admin/personal/passkeys` (or an unauthenticated user opens the login page) with `passkey` mounted and `ctx.Cache` / `ctx.LoginVerified` wired.
+- **Success state**: Registered passkeys persist under the user account, discoverable sign-in updates sign count and last-used time and issues a session or TOTP challenge cookie via Core `LoginVerified`, and deleted passkeys disappear immediately.
+- **Failure state**: Failed passkey sign-in displays `"Passkey sign-in failed. Try again."` (zh: `"通行密钥登录失败，请重试。"`), invalid passkey names display `"Enter a passkey name between 1 and 80 characters."` (zh: `"请输入 1 到 80 个字符的名称。"`), duplicate credentials display `"This passkey is already registered."` (zh: `"此通行密钥已经注册。"`), and unsupported browsers display `"This browser does not support passkeys."` (zh: `"当前浏览器不支持通行密钥。"`).
+- **Exit criteria**: Registered passkeys remain usable across sessions until deleted, replayed challenges are rejected, and deleting another user's credential fails without mutating their data.
+- **Evidence**: `cd passkey && GOWORK=off go test ./... -race`, root `pnpm check-types && pnpm lint:ui && pnpm test`.
+
 ## Acceptance Anchor Policy
 
 Plugin routes follow the four route gate states specified in `octarq/packages/plugin-sdk/SPEC.md` (D-02): `unlicensed`, `denied`, `unavailable`, and `disabled`. Every plugin page must handle those gate states through `@octarq/plugin-sdk` primitives rather than rendering raw transport errors or blank screens.
