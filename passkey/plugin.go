@@ -43,10 +43,6 @@ func (*Plugin) UnscopedPrefixes() []string {
 	return []string{"/api/auth/passkey/"}
 }
 
-func (*Plugin) APIPrefixes() []string {
-	return []string{"/api/auth/passkey/", "/api/passkey/"}
-}
-
 func (*Plugin) Menus() []plugin.MenuItem {
 	return []plugin.MenuItem{
 		{
@@ -116,5 +112,4 @@ var (
 	_ plugin.Validator             = (*Plugin)(nil)
 	_ plugin.Starter               = (*Plugin)(nil)
 	_ plugin.UnscopedRouteProvider = (*Plugin)(nil)
-	_ plugin.APIPrefixProvider     = (*Plugin)(nil)
 )
