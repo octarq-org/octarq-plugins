@@ -30,6 +30,7 @@ var (
 	_ plugin.Validator         = (*Plugin)(nil)
 	_ plugin.Starter           = (*Plugin)(nil)
 	_ plugin.APIPrefixProvider = (*Plugin)(nil)
+	_ plugin.MenuProvider      = (*Plugin)(nil)
 )
 
 func New() *Plugin {
@@ -119,6 +120,15 @@ func (p *Plugin) Mount(mux plugin.Mux, ctx *plugin.Context) {
 	}
 	p.registerRoutes(ctx)
 	p.registerAgentRoutes(mux, ctx)
+}
+
+func (p *Plugin) Menus() []plugin.MenuItem {
+	return []plugin.MenuItem{
+		{
+			ID: "gateway", Label: "Model Gateway", Path: "/settings/gateway", Icon: "brain",
+			Category: "Workspace", Area: "settings", Order: 10, RequiredRole: "admin",
+		},
+	}
 }
 
 func (p *Plugin) HelpDocsFS() fs.FS { return docs }

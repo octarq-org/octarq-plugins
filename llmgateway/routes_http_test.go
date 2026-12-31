@@ -678,6 +678,10 @@ func TestDescribePrefixesAndEmbeddedDocs(t *testing.T) {
 	if _, err := p.HelpDocsFS().Open("docs"); err != nil {
 		t.Fatalf("docs are not embedded: %v", err)
 	}
+	menus := p.Menus()
+	if len(menus) != 1 || menus[0].Path != "/settings/gateway" || menus[0].Area != "settings" || menus[0].RequiredRole != "admin" {
+		t.Fatalf("menus = %+v, want the admin Model Gateway settings entry", menus)
+	}
 }
 
 func TestHTTPRoutesReportAFailedQueryAs500(t *testing.T) {
