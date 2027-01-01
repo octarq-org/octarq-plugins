@@ -180,8 +180,8 @@ github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 h1:C3w9PqII01/Oq
 github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822/go.mod h1:+n7T8mK8HuQTcFwEeznm/DIxMOiR9yIdICNftLE1DvQ=
 github.com/octarq-org/octarq-plugins/links v0.2.4 h1:ZgWgMChN5aUm7CYncpAndlItS66CtMo1v8frm28eWuY=
 github.com/octarq-org/octarq-plugins/links v0.2.4/go.mod h1:c0vnn++iSDHGIKjj9RP/pioqOHvxagWHCXcw2b6ljG0=
-github.com/octarq-org/octarq/server v1.0.2-0.20270101031300-080810fb632c h1:yXnJe99NNdohQ2MRPZwhuUZ/3iyHYKxNR+sDGFBeOkY=
-github.com/octarq-org/octarq/server v1.0.2-0.20270101031300-080810fb632c/go.mod h1:SbWWqBh3PRUt6OLsa2E/dma0LDfg/cwvOAfrMuaAcOg=
+github.com/octarq-org/octarq/server v1.0.2 h1:g/6cEHuF1m6UOX63d2SSFiP4RiCwLLMsIqNSsp+4mvo=
+github.com/octarq-org/octarq/server v1.0.2/go.mod h1:SbWWqBh3PRUt6OLsa2E/dma0LDfg/cwvOAfrMuaAcOg=
 github.com/paulmach/orb v0.13.0 h1:r7n7mQGGF+cj/CbcivEj9J3HGK+XR+yXnvzRdq9saIw=
 github.com/paulmach/orb v0.13.0/go.mod h1:6scRWINywA2Jf05dcjOfLfxrUIMECvTSG2MVbRLxu/k=
 github.com/pb33f/ordered-map/v2 v2.3.1 h1:5319HDO0aw4DA4gzi+zv4FXU9UlSs3xGZ40wcP1nBjY=
