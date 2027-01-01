@@ -51,7 +51,7 @@ func newFlushEngine(t *testing.T, checker plugin.QuotaChecker) (*Engine, *usageR
 	return &Engine{db: p.db, ctx: ctx}, rec
 }
 
-func TestFlushBatchNoCheckerCountsEverything(t *testing.T) {
+func TestFlushBatchNoCheckerWritesNothing(t *testing.T) {
 	eng, _ := newFlushEngine(t, nil)
 	link := &Link{OrgID: 7, Slug: "selfhosted", Target: "https://example.com", Enabled: true}
 	if err := eng.db.Create(link).Error; err != nil {
@@ -66,13 +66,13 @@ func TestFlushBatchNoCheckerCountsEverything(t *testing.T) {
 
 	var events int64
 	eng.db.Model(&LinkEvent{}).Where("link_id = ?", link.ID).Count(&events)
-	if events != 2 {
-		t.Errorf("events = %d, want 2 (no checker must keep counting)", events)
+	if events != 0 {
+		t.Errorf("events = %d, want 0 (missing quota checker must suppress clicks)", events)
 	}
 	var l Link
 	eng.db.First(&l, link.ID)
-	if l.Clicks != 2 {
-		t.Errorf("clicks = %d, want 2", l.Clicks)
+	if l.Clicks != 0 {
+		t.Errorf("clicks = %d, want 0", l.Clicks)
 	}
 }
 
@@ -149,7 +149,7 @@ func TestFlushBatchMixedOrgsIsolateSuppression(t *testing.T) {
 	}
 }
 
-func TestFlushBatchCheckerOtherErrorCountsEverything(t *testing.T) {
+func TestFlushBatchCheckerOtherErrorWritesNothing(t *testing.T) {
 	eng, _ := newFlushEngine(t, fakeQuotaChecker{err: errors.New("billing backend down")})
 	link := &Link{OrgID: 7, Slug: "still-counted", Target: "https://example.com", Enabled: true}
 	if err := eng.db.Create(link).Error; err != nil {
@@ -162,18 +162,18 @@ func TestFlushBatchCheckerOtherErrorCountsEverything(t *testing.T) {
 
 	var events int64
 	eng.db.Model(&LinkEvent{}).Where("link_id = ?", link.ID).Count(&events)
-	if events != 1 {
-		t.Errorf("events = %d, want 1 (non-quota error must pass through)", events)
+	if events != 0 {
+		t.Errorf("events = %d, want 0 (checker error must suppress clicks)", events)
 	}
 	var l Link
 	eng.db.First(&l, link.ID)
-	if l.Clicks != 1 {
-		t.Errorf("clicks = %d, want 1", l.Clicks)
+	if l.Clicks != 0 {
+		t.Errorf("clicks = %d, want 0", l.Clicks)
 	}
 }
 
 func TestFlushBatchRecordsUsageAsClicks(t *testing.T) {
-	eng, rec := newFlushEngine(t, nil)
+	eng, rec := newFlushEngine(t, fakeQuotaChecker{})
 	link := &Link{OrgID: 42, Slug: "usage", Target: "https://example.com", Enabled: true}
 	if err := eng.db.Create(link).Error; err != nil {
 		t.Fatalf("create link: %v", err)

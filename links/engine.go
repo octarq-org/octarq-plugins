@@ -2,7 +2,6 @@ package links
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"strings"
 	"sync"
@@ -146,7 +145,7 @@ func (e *Engine) flushBatch(batch []clickItem) {
 
 	suppressed := make(map[uint]bool)
 	for orgID, count := range clicksByOrg {
-		if errors.Is(plugin.CheckQuota(e.ctx, context.Background(), orgID, "clicksPerMonth", count), plugin.ErrQuotaExceeded) {
+		if err := plugin.CheckQuota(e.ctx, context.Background(), orgID, "clicksPerMonth", count); err != nil {
 			suppressed[orgID] = true
 		}
 	}
