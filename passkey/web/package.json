@@ -1,6 +1,6 @@
 {
   "name": "@octarq/plugin-passkey",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "WebAuthn passkey sign-in and credential management plugin for Octarq",
   "type": "module",
   "main": "./index.ts",
@@ -9,7 +9,7 @@
     ".": "./index.ts"
   },
   "peerDependencies": {
-    "@octarq/plugin-sdk": "^0.32.0",
+    "@octarq/plugin-sdk": "^0.33.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
@@ -17,7 +17,7 @@
     "lucide-react": "^1.21.0"
   },
   "devDependencies": {
-    "@octarq/plugin-sdk": "^0.32.0",
+    "@octarq/plugin-sdk": "^0.33.0",
     "@types/react": "^18.3.1",
     "@types/react-dom": "^18.3.1",
     "react": "^18.3.1",
