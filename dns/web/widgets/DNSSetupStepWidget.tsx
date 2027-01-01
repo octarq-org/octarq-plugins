@@ -8,7 +8,7 @@ export default function DNSSetupStepWidget() {
 
   if (!o || o.domains === undefined) return null;
 
-  const completed = (o.domains ?? 0) > 0;
+  const completed = ((o.domains as number | undefined) ?? 0) > 0;
 
   return (
     <SetupStep

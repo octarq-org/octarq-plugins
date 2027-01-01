@@ -1,7 +1,9 @@
-import { getAppLang, pluginURL, req, type StatKV } from "@octarq/plugin-sdk";
+import { getAppLang, pluginURL, req } from "@octarq/plugin-sdk";
 
-
-export type { StatKV };
+export interface StatKV {
+  key: string;
+  count: number;
+}
 
 export interface HostEntry {
   host: string;

@@ -1,4 +1,5 @@
-import { Panel, AreaChart, useTranslation, useOverviewData, type StatKV } from "@octarq/plugin-sdk";
+import { Panel, AreaChart, useTranslation, useOverviewData } from "@octarq/plugin-sdk";
+import type { StatKV } from "../api";
 
 export default function ClicksChartWidget() {
   const o = useOverviewData();
@@ -6,7 +7,7 @@ export default function ClicksChartWidget() {
 
   if (!o || o.series === undefined) return null;
 
-  const series = (o.series as StatKV[]) ?? [];
+  const series = (o.series as StatKV[] | undefined) ?? [];
   const clicks30d = (o.clicks30d as number) ?? 0;
   const botClicks30d = (o.botClicks30d as number) ?? 0;
 

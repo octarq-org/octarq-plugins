@@ -1,4 +1,5 @@
-import { Panel, BarList, useTranslation, useOverviewData, type StatKV } from "@octarq/plugin-sdk";
+import { Panel, BarList, useTranslation, useOverviewData } from "@octarq/plugin-sdk";
+import type { StatKV } from "../api";
 
 export default function DevicesPanelWidget() {
   const o = useOverviewData();
@@ -6,7 +7,7 @@ export default function DevicesPanelWidget() {
 
   if (!o || o.devices === undefined) return null;
 
-  const devices = (o.devices as StatKV[]) ?? [];
+  const devices = (o.devices as StatKV[] | undefined) ?? [];
 
   return (
     <Panel title={`${t("links.devices")}`}>

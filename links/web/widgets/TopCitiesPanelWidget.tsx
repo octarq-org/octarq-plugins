@@ -1,4 +1,5 @@
-import { Panel, BarList, useTranslation, useOverviewData, type StatKV } from "@octarq/plugin-sdk";
+import { Panel, BarList, useTranslation, useOverviewData } from "@octarq/plugin-sdk";
+import type { StatKV } from "../api";
 
 export default function TopCitiesPanelWidget() {
   const o = useOverviewData();
@@ -6,8 +7,8 @@ export default function TopCitiesPanelWidget() {
 
   if (!o || o.cities === undefined) return null;
 
-  const cities = (o.cities as StatKV[]) ?? [];
-  const hasClicksInWindow = (o.clicks30d ?? 0) > 0;
+  const cities = (o.cities as StatKV[] | undefined) ?? [];
+  const hasClicksInWindow = ((o.clicks30d as number | undefined) ?? 0) > 0;
 
   return (
     <Panel title={`${t("links.topCities")}`}>

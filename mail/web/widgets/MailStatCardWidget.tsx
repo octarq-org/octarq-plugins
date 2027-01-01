@@ -12,8 +12,8 @@ export default function MailStatCardWidget() {
   return (
     <StatCard
       label={t("overview.mailboxes")}
-      value={(o.mailboxes ?? 0).toLocaleString()}
-      delta={t("overview.unread", { count: o.unread ?? 0 })}
+      value={((o.mailboxes as number | undefined) ?? 0).toLocaleString()}
+      delta={t("overview.unread", { count: (o.unread as number | undefined) ?? 0 })}
       icon={<Mail className="h-4 w-4" />}
       onClick={() => nav("/mail")}
       index={2}

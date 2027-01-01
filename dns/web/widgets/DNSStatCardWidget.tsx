@@ -12,8 +12,8 @@ export default function DNSStatCardWidget() {
   return (
     <StatCard
       label={t("overview.domains")}
-      value={(o.domains ?? 0).toLocaleString()}
-      delta={t("overview.domainsDelta", { link: o.linkDomains ?? 0, mail: o.mailDomains ?? 0 })}
+      value={((o.domains as number | undefined) ?? 0).toLocaleString()}
+      delta={t("overview.domainsDelta", { link: (o.linkDomains as number | undefined) ?? 0, mail: (o.mailDomains as number | undefined) ?? 0 })}
       icon={<Globe className="h-4 w-4" />}
       onClick={() => nav("/domains")}
       index={3}
