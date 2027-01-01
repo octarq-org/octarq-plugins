@@ -26,7 +26,7 @@ func setupTestDB(t *testing.T) *gorm.DB {
 
 func TestUTMCaptureAndTruncation(t *testing.T) {
 	db := setupTestDB(t)
-	engine := NewEngine(db, nil)
+	engine := NewEngine(db, mockCtx())
 	defer engine.Close()
 
 	link := Link{

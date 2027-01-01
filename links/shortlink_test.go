@@ -89,6 +89,12 @@ func mockCtx() *plugin.Context {
 		DeleteCache: func(ctx context.Context, key string) error { return nil },
 		GeoLookup:   func(ip string) (string, string, string) { return "", "", "" },
 		ParseUA:     func(ua string) (string, string, string) { return "", "", "" },
+		Lookup: func(name string) (any, bool) {
+			if name == plugin.ServiceQuotaChecker {
+				return fakeQuotaChecker{}, true
+			}
+			return nil, false
+		},
 		Host: &plugin.TestHost{
 			EventsMock: &plugin.TestEvents{
 				PublishEventFn: func(orgID uint, event string, data any) {},
