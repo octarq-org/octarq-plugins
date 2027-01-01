@@ -116,6 +116,12 @@ func TestMailRecordUsageSuccessAndFailure(t *testing.T) {
 				n      int64
 			}{orgID, metric, n})
 		},
+		Lookup: func(name string) (any, bool) {
+			if name == plugin.ServiceQuotaChecker {
+				return plugin.QuotaChecker(fakeQuotaChecker{}), true
+			}
+			return nil, false
+		},
 	})
 
 	p.vaultSvc = newMockVaultService()

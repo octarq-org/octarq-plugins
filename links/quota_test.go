@@ -2,6 +2,7 @@ package links
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -42,16 +43,17 @@ func statusOf(t *testing.T, err error) int {
 	return se.GetStatus()
 }
 
-func TestCreateLinkNoQuotaCheckerCreates(t *testing.T) {
+func TestCreateLinkQuotaAllowedCreates(t *testing.T) {
 	t.Parallel()
 	p, mkCtx := setupFullLinksTestDB(t)
+	withQuotaChecker(p, fakeQuotaChecker{})
 
 	out, err := p.createLink(context.Background(), &CreateLinkInput{
 		Ctx:  mkCtx(httptest.NewRequest(http.MethodPost, "/api/links", nil)),
-		Body: linkDTO{Slug: "no-quota", Target: "https://example.com"},
+		Body: linkDTO{Slug: "allowed", Target: "https://example.com"},
 	})
 	if err != nil {
-		t.Fatalf("createLink without checker: %v", err)
+		t.Fatalf("createLink with allowing checker: %v", err)
 	}
 	if out == nil || out.Body.ID == 0 {
 		t.Fatal("expected a created link, got zero output")
@@ -60,6 +62,25 @@ func TestCreateLinkNoQuotaCheckerCreates(t *testing.T) {
 	p.db.Model(&Link{}).Where("owner_id = ?", 1).Count(&n)
 	if n != 1 {
 		t.Errorf("expected 1 link row, got %d", n)
+	}
+}
+
+func TestCreateLinkNoQuotaCheckerRefusesWith402(t *testing.T) {
+	t.Parallel()
+	p, mkCtx := setupFullLinksTestDB(t)
+	p.ctx = nil
+
+	_, err := p.createLink(context.Background(), &CreateLinkInput{
+		Ctx:  mkCtx(httptest.NewRequest(http.MethodPost, "/api/links", nil)),
+		Body: linkDTO{Slug: "no-quota", Target: "https://example.com"},
+	})
+	if got := statusOf(t, err); got != http.StatusPaymentRequired {
+		t.Fatalf("want 402, got %d (%v)", got, err)
+	}
+	var n int64
+	p.db.Model(&Link{}).Where("owner_id = ?", 1).Count(&n)
+	if n != 0 {
+		t.Errorf("missing checker still wrote %d rows; want 0", n)
 	}
 }
 
@@ -132,21 +153,101 @@ func TestQuickCreateLinkQuotaUnavailableIs402(t *testing.T) {
 	if got := statusOf(t, err); got != http.StatusPaymentRequired {
 		t.Fatalf("want 402, got %d (%v)", got, err)
 	}
+	var n int64
+	p.db.Model(&Link{}).Where("owner_id = ?", 1).Count(&n)
+	if n != 0 {
+		t.Errorf("402 refusal still wrote %d rows; want 0", n)
+	}
 }
 
-func TestCreateLinkNilLookupNoPanic(t *testing.T) {
+func TestQuickCreateLinkNoQuotaCheckerRefusesWith402(t *testing.T) {
+	t.Parallel()
+	p, mkCtx := setupFullLinksTestDB(t)
+	p.ctx = nil
+
+	_, err := p.quickCreateLink(context.Background(), &QuickCreateLinkInput{
+		Ctx:  mkCtx(httptest.NewRequest(http.MethodPost, "/api/links/quick", nil)),
+		Body: QuickCreateLinkBody{URL: "https://example.com"},
+	})
+	if got := statusOf(t, err); got != http.StatusPaymentRequired {
+		t.Fatalf("want 402, got %d (%v)", got, err)
+	}
+	var n int64
+	p.db.Model(&Link{}).Where("owner_id = ?", 1).Count(&n)
+	if n != 0 {
+		t.Errorf("missing checker still wrote %d rows; want 0", n)
+	}
+}
+
+func TestCreateLinkNilLookupRefusesWith402(t *testing.T) {
 	t.Parallel()
 	p, mkCtx := setupFullLinksTestDB(t)
 	p.ctx = &plugin.Context{}
 
-	out, err := p.createLink(context.Background(), &CreateLinkInput{
+	_, err := p.createLink(context.Background(), &CreateLinkInput{
 		Ctx:  mkCtx(httptest.NewRequest(http.MethodPost, "/api/links", nil)),
 		Body: linkDTO{Slug: "nil-lookup", Target: "https://example.com"},
 	})
-	if err != nil {
-		t.Fatalf("nil Lookup must pass, got %v", err)
+	if got := statusOf(t, err); got != http.StatusPaymentRequired {
+		t.Fatalf("nil Lookup must refuse with 402, got %d (%v)", got, err)
 	}
-	if out == nil || out.Body.ID == 0 {
-		t.Fatal("expected a created link")
+	var n int64
+	p.db.Model(&Link{}).Where("owner_id = ?", 1).Count(&n)
+	if n != 0 {
+		t.Errorf("nil Lookup refusal still wrote %d rows; want 0", n)
+	}
+}
+
+func TestCreateDeclarativeLinkNoQuotaCheckerRefusesWith402(t *testing.T) {
+	t.Parallel()
+	p, _ := setupFullLinksTestDB(t)
+	p.ctx = nil
+
+	_, err := p.createDeclarativeLink(plugin.WithOrgID(context.Background(), 1), DeclarativeLinkInput{
+		Slug:        "decl-no-quota",
+		Destination: "https://example.com",
+	})
+	if got := statusOf(t, err); got != http.StatusPaymentRequired {
+		t.Fatalf("want 402, got %d (%v)", got, err)
+	}
+	var n int64
+	p.db.Model(&Link{}).Where("owner_id = ?", 1).Count(&n)
+	if n != 0 {
+		t.Errorf("missing checker still wrote %d rows; want 0", n)
+	}
+}
+
+func TestMCPCreateLinkNoQuotaCheckerRefusesWith402(t *testing.T) {
+	t.Parallel()
+	p, _ := setupFullLinksTestDB(t)
+	p.ctx = nil
+
+	_, _, err := p.mcpCreateLink(plugin.WithOrgID(context.Background(), 1), nil, createLinkInput{
+		Slug:   "mcp-no-quota",
+		Target: "https://example.com",
+	})
+	if got := statusOf(t, err); got != http.StatusPaymentRequired {
+		t.Fatalf("want 402, got %d (%v)", got, err)
+	}
+	var n int64
+	p.db.Model(&Link{}).Where("owner_id = ?", 1).Count(&n)
+	if n != 0 {
+		t.Errorf("missing checker still wrote %d rows; want 0", n)
+	}
+}
+
+func TestCreateLinkServiceNoQuotaCheckerRefuses(t *testing.T) {
+	t.Parallel()
+	p, _ := setupFullLinksTestDB(t)
+	p.ctx = nil
+
+	_, err := p.CreateLink(context.Background(), 1, "https://example.com")
+	if !errors.Is(err, plugin.ErrQuotaUnavailable) {
+		t.Fatalf("want ErrQuotaUnavailable, got %v", err)
+	}
+	var n int64
+	p.db.Model(&Link{}).Where("owner_id = ?", 1).Count(&n)
+	if n != 0 {
+		t.Errorf("missing checker still wrote %d rows; want 0", n)
 	}
 }

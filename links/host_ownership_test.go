@@ -35,6 +35,7 @@ func setupOwnershipTestDB(t *testing.T) (*gorm.DB, *Plugin, *Engine) {
 		}
 		return 1
 	}
+	withQuotaChecker(p, fakeQuotaChecker{})
 
 	engine := NewEngine(db, mockCtx())
 	return db, p, engine

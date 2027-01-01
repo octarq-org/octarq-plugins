@@ -51,20 +51,21 @@ func seedProviderAccount(t *testing.T, p *Plugin) uint {
 	return acc.ID
 }
 
-func TestCreateDomainNoQuotaCheckerCreates(t *testing.T) {
+func TestCreateDomainQuotaAllowedCreates(t *testing.T) {
 	t.Parallel()
 	p, mkCtx := setupFullDNSTestDB(t)
 	accID := seedProviderAccount(t, p)
+	withQuotaChecker(p, fakeQuotaChecker{})
 
 	out, err := p.createDomain(context.Background(), &CreateDomainInput{
 		Ctx: mkCtx(httptest.NewRequest(http.MethodPost, "/api/domains", nil)),
 		Body: domainDTO{
-			Name:              "no-quota.example",
+			Name:              "allowed.example",
 			ProviderAccountID: accID,
 		},
 	})
 	if err != nil {
-		t.Fatalf("createDomain without checker: %v", err)
+		t.Fatalf("createDomain with allowing checker: %v", err)
 	}
 	if out == nil || out.Body.ID == 0 {
 		t.Fatal("expected a created domain, got zero output")
@@ -73,6 +74,29 @@ func TestCreateDomainNoQuotaCheckerCreates(t *testing.T) {
 	p.db.Model(&Domain{}).Where("owner_id = ?", 1).Count(&n)
 	if n != 1 {
 		t.Errorf("expected 1 domain row, got %d", n)
+	}
+}
+
+func TestCreateDomainNoQuotaCheckerRefusesWith402(t *testing.T) {
+	t.Parallel()
+	p, mkCtx := setupFullDNSTestDB(t)
+	accID := seedProviderAccount(t, p)
+	p.ctx = nil
+
+	_, err := p.createDomain(context.Background(), &CreateDomainInput{
+		Ctx: mkCtx(httptest.NewRequest(http.MethodPost, "/api/domains", nil)),
+		Body: domainDTO{
+			Name:              "no-quota.example",
+			ProviderAccountID: accID,
+		},
+	})
+	if got := statusOf(t, err); got != http.StatusPaymentRequired {
+		t.Fatalf("want 402, got %d (%v)", got, err)
+	}
+	var n int64
+	p.db.Model(&Domain{}).Where("owner_id = ?", 1).Count(&n)
+	if n != 0 {
+		t.Errorf("missing checker still wrote %d rows; want 0", n)
 	}
 }
 
@@ -122,23 +146,48 @@ func TestCreateDomainQuotaUnavailableIs402(t *testing.T) {
 	}
 }
 
-func TestCreateDomainNilLookupNoPanic(t *testing.T) {
+func TestCreateDomainNilLookupRefusesWith402(t *testing.T) {
 	t.Parallel()
 	p, mkCtx := setupFullDNSTestDB(t)
 	accID := seedProviderAccount(t, p)
 	p.ctx = &plugin.Context{}
 
-	out, err := p.createDomain(context.Background(), &CreateDomainInput{
+	_, err := p.createDomain(context.Background(), &CreateDomainInput{
 		Ctx: mkCtx(httptest.NewRequest(http.MethodPost, "/api/domains", nil)),
 		Body: domainDTO{
 			Name:              "nil-lookup.example",
 			ProviderAccountID: accID,
 		},
 	})
-	if err != nil {
-		t.Fatalf("nil Lookup must pass, got %v", err)
+	if got := statusOf(t, err); got != http.StatusPaymentRequired {
+		t.Fatalf("nil Lookup must refuse with 402, got %d (%v)", got, err)
 	}
-	if out == nil || out.Body.ID == 0 {
-		t.Fatal("expected a created domain")
+	var n int64
+	p.db.Model(&Domain{}).Where("owner_id = ?", 1).Count(&n)
+	if n != 0 {
+		t.Errorf("nil Lookup refusal still wrote %d rows; want 0", n)
+	}
+}
+
+func TestCreateDomainMissingServiceRefusesWith402(t *testing.T) {
+	t.Parallel()
+	p, mkCtx := setupFullDNSTestDB(t)
+	accID := seedProviderAccount(t, p)
+	withQuotaChecker(p, nil)
+
+	_, err := p.createDomain(context.Background(), &CreateDomainInput{
+		Ctx: mkCtx(httptest.NewRequest(http.MethodPost, "/api/domains", nil)),
+		Body: domainDTO{
+			Name:              "missing-svc.example",
+			ProviderAccountID: accID,
+		},
+	})
+	if got := statusOf(t, err); got != http.StatusPaymentRequired {
+		t.Fatalf("missing service must refuse with 402, got %d (%v)", got, err)
+	}
+	var n int64
+	p.db.Model(&Domain{}).Where("owner_id = ?", 1).Count(&n)
+	if n != 0 {
+		t.Errorf("missing service refusal still wrote %d rows; want 0", n)
 	}
 }

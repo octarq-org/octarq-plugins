@@ -3,6 +3,7 @@ package mail
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -159,14 +160,31 @@ func sendEmailInput() *SendEmailInput {
 	}
 }
 
-func TestSendEmailNoQuotaCheckerSends(t *testing.T) {
+func TestSendEmailQuotaAllowedSends(t *testing.T) {
 	t.Parallel()
-	p, accepted := mailQuotaPlugin(t, nil)
+	p, accepted := mailQuotaPlugin(t, fakeQuotaChecker{})
 	if _, err := p.sendEmail(context.Background(), sendEmailInput()); err != nil {
-		t.Fatalf("sendEmail without checker: %v", err)
+		t.Fatalf("sendEmail with allowing checker: %v", err)
 	}
 	if atomic.LoadInt64(accepted) == 0 {
-		t.Error("expected the SMTP relay to be reached when no checker is registered")
+		t.Error("expected the SMTP relay to be reached when checker allows")
+	}
+}
+
+func TestSendEmailNoQuotaCheckerRefusesWith402(t *testing.T) {
+	t.Parallel()
+	p, accepted := mailQuotaPlugin(t, nil)
+	_, err := p.sendEmail(context.Background(), sendEmailInput())
+	if got := statusOf(t, err); got != http.StatusPaymentRequired {
+		t.Fatalf("want 402, got %d (%v)", got, err)
+	}
+	if atomic.LoadInt64(accepted) != 0 {
+		t.Errorf("missing checker still reached SMTP (%d connections); want 0", atomic.LoadInt64(accepted))
+	}
+	var sent int64
+	p.db.Model(&Email{}).Count(&sent)
+	if sent != 0 {
+		t.Errorf("missing checker still stored %d emails; want 0", sent)
 	}
 }
 
@@ -194,14 +212,53 @@ func TestSendEmailQuotaUnavailableIs402(t *testing.T) {
 	}
 }
 
-func TestSendEmailNilLookupNoPanic(t *testing.T) {
+func TestSendEmailNilLookupRefusesWith402(t *testing.T) {
 	t.Parallel()
 	p, accepted := mailQuotaPlugin(t, nil)
 	p.ctx = &plugin.Context{}
-	if _, err := p.sendEmail(context.Background(), sendEmailInput()); err != nil {
-		t.Fatalf("nil Lookup must pass, got %v", err)
+	_, err := p.sendEmail(context.Background(), sendEmailInput())
+	if got := statusOf(t, err); got != http.StatusPaymentRequired {
+		t.Fatalf("nil Lookup must refuse with 402, got %d (%v)", got, err)
 	}
-	if atomic.LoadInt64(accepted) == 0 {
-		t.Error("expected SMTP to be reached with nil Lookup")
+	if atomic.LoadInt64(accepted) != 0 {
+		t.Errorf("nil Lookup refusal still reached SMTP (%d connections); want 0", atomic.LoadInt64(accepted))
+	}
+}
+
+func TestSendEmailNilContextRefusesWith402(t *testing.T) {
+	t.Parallel()
+	p, accepted := mailQuotaPlugin(t, nil)
+	p.ctx = nil
+	_, err := p.sendEmail(context.Background(), sendEmailInput())
+	if got := statusOf(t, err); got != http.StatusPaymentRequired {
+		t.Fatalf("nil Context must refuse with 402, got %d (%v)", got, err)
+	}
+	if atomic.LoadInt64(accepted) != 0 {
+		t.Errorf("nil Context refusal still reached SMTP (%d connections); want 0", atomic.LoadInt64(accepted))
+	}
+}
+
+func TestHandleSendEmailNoQuotaCheckerRefusesWith402(t *testing.T) {
+	t.Parallel()
+	p, accepted := mailQuotaPlugin(t, nil)
+	p.ctx = nil
+	_, err := p.handleSendEmail(plugin.WithOrgID(context.Background(), 100), SendEmailToolInput{
+		To:               []string{"a@example.com"},
+		Subject:          "test",
+		Body:             "hi",
+		SMTPSenderID:     1,
+		SMTPSenderSource: SenderSourceLocal,
+	})
+	var agentErr *plugin.AgentError
+	if !errors.As(err, &agentErr) || agentErr.HTTPCode != http.StatusPaymentRequired {
+		t.Fatalf("want 402 AgentError, got %v", err)
+	}
+	if atomic.LoadInt64(accepted) != 0 {
+		t.Errorf("missing checker still reached SMTP (%d connections); want 0", atomic.LoadInt64(accepted))
+	}
+	var sent int64
+	p.db.Model(&Email{}).Count(&sent)
+	if sent != 0 {
+		t.Errorf("missing checker still stored %d emails; want 0", sent)
 	}
 }

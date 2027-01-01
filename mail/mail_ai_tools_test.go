@@ -207,6 +207,12 @@ func TestMailSendReply_DeclarativeContractAndHITL(t *testing.T) {
 			}
 			return nil
 		},
+		Lookup: func(name string) (any, bool) {
+			if name == plugin.ServiceQuotaChecker {
+				return plugin.QuotaChecker(fakeQuotaChecker{}), true
+			}
+			return nil, false
+		},
 	}
 	p.Mount(nil, pctx)
 

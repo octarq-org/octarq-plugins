@@ -44,6 +44,12 @@ func setupMailboxTestDB(t *testing.T) (*gorm.DB, *Plugin) {
 				},
 			},
 		},
+		Lookup: func(name string) (any, bool) {
+			if name == plugin.ServiceQuotaChecker {
+				return plugin.QuotaChecker(fakeQuotaChecker{}), true
+			}
+			return nil, false
+		},
 	})
 	return db, p
 }

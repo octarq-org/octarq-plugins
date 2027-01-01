@@ -192,6 +192,7 @@ func TestQuickCreateLinkHostOwnership(t *testing.T) {
 	p := New()
 	p.db = db
 	p.auth.OrgID = func(r *http.Request) uint { return 1 }
+	withQuotaChecker(p, fakeQuotaChecker{})
 
 	reqA := httptest.NewRequest(http.MethodPost, "/api/links/quick", nil)
 	inputA := &QuickCreateLinkInput{

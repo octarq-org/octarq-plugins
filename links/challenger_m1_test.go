@@ -15,6 +15,7 @@ func TestChallengerM1_ConcurrentLinkCreationProgrammatic(t *testing.T) {
 	p := &Plugin{
 		db: db,
 	}
+	withQuotaChecker(p, fakeQuotaChecker{})
 
 	const workers = 50
 	var wg sync.WaitGroup

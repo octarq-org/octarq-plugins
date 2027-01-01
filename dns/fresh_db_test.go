@@ -45,6 +45,7 @@ func setupFreshTestDB(t *testing.T) (*Plugin, func(req *http.Request) huma.Conte
 	p.requireRole = func(r *http.Request, role string) bool {
 		return r.Header.Get("X-Role") != "member"
 	}
+	withQuotaChecker(p, fakeQuotaChecker{})
 	mkCtx := func(r *http.Request) huma.Context {
 		if r.Header.Get("X-Org-ID") == "" {
 			r.Header.Set("X-Org-ID", "1")
@@ -71,6 +72,7 @@ func setupFreshGateTestDB(t *testing.T) (*Plugin, func(role string) huma.Context
 	p.requireRole = func(r *http.Request, role string) bool {
 		return r.Header.Get("X-Role") == "admin"
 	}
+	withQuotaChecker(p, fakeQuotaChecker{})
 	mkCtx := func(role string) huma.Context {
 		r := httptest.NewRequest(http.MethodPost, "/", nil)
 		r.Header.Set("X-Org-ID", "1")

@@ -134,6 +134,9 @@ func TestSendEmailTrackLinksWraps(t *testing.T) {
 			if name == linkscontract.ServiceCreate {
 				return mockCreator, true
 			}
+			if name == plugin.ServiceQuotaChecker {
+				return plugin.QuotaChecker(fakeQuotaChecker{}), true
+			}
 			return nil, false
 		},
 	}

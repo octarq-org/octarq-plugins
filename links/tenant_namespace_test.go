@@ -34,6 +34,7 @@ func openTenantTestPlugin(t *testing.T) (*gorm.DB, *Plugin) {
 		}
 		return 1
 	}
+	withQuotaChecker(p, fakeQuotaChecker{})
 	return db, p
 }
 

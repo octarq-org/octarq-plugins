@@ -8,7 +8,7 @@ require (
 	github.com/glebarez/sqlite v1.11.0
 	github.com/modelcontextprotocol/go-sdk v1.6.1
 	github.com/octarq-org/octarq-plugins/links v0.2.4
-	github.com/octarq-org/octarq/server v1.0.1
+	github.com/octarq-org/octarq/server v1.0.2-0.20270101025201-4187fca2dc0c
 	github.com/redis/go-redis/v9 v9.22.0
 	github.com/ulule/limiter/v3 v3.11.2
 	gorm.io/gorm v1.31.2

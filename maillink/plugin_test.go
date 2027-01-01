@@ -178,8 +178,47 @@ func TestOnEventConsumesMailInboundContract(t *testing.T) {
 	}
 }
 
+func TestOnEventRefusesWhenLinkCreatorQuotaUnavailable(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open(fmt.Sprintf("file:%s?mode=memory&cache=shared", t.Name())), &gorm.Config{
+		Logger: logger.Discard,
+	})
+	if err != nil {
+		t.Fatalf("failed to open sqlite: %v", err)
+	}
+	if err := db.AutoMigrate(&MailLink{}); err != nil {
+		t.Fatalf("failed to migrate: %v", err)
+	}
+
+	reg := plugin.NewRegistry()
+	creator := &fakeLinkCreator{err: plugin.ErrQuotaUnavailable}
+	reg.Provide(linkscontract.ServiceCreate, linkscontract.Creator(creator))
+
+	p := &Plugin{
+		ctx: &plugin.Context{Lookup: reg.Lookup},
+		host: &mockHost{
+			db:      db,
+			session: &mockSession{orgID: func(r *http.Request) uint { return 1 }},
+		},
+	}
+
+	const payload = `{"id":7,"mailboxId":8,"orgId":3,"from":"sender@example.com","to":"user@example.net","subject":"Hello","text":"Read https://example.com/path today"}`
+	p.onEvent("mail.inbound", json.RawMessage(payload))
+
+	if creator.calls != 1 {
+		t.Fatalf("link creator called %d times, want 1", creator.calls)
+	}
+	var count int64
+	if err := db.Model(&MailLink{}).Count(&count).Error; err != nil {
+		t.Fatalf("count links: %v", err)
+	}
+	if count != 0 {
+		t.Fatalf("stored %d mail links despite ErrQuotaUnavailable, want 0", count)
+	}
+}
+
 type fakeLinkCreator struct {
 	slug   string
+	err    error
 	calls  int
 	orgID  uint
 	target string
@@ -189,5 +228,8 @@ func (f *fakeLinkCreator) CreateLink(_ context.Context, orgID uint, targetURL st
 	f.calls++
 	f.orgID = orgID
 	f.target = targetURL
+	if f.err != nil {
+		return "", f.err
+	}
 	return f.slug, nil
 }

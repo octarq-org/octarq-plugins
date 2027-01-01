@@ -30,6 +30,7 @@ func setupFullLinksTestDB(t *testing.T) (*Plugin, func(req *http.Request) huma.C
 	p.requireRole = func(r *http.Request, role string) bool {
 		return r.Header.Get("X-Role") != "member"
 	}
+	withQuotaChecker(p, fakeQuotaChecker{})
 
 	mkCtx := func(r *http.Request) huma.Context {
 		if r.Header.Get("X-Org-ID") == "" {
