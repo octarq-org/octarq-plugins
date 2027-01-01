@@ -6,7 +6,7 @@ require (
 	github.com/danielgtaylor/huma/v2 v2.38.0
 	github.com/glebarez/sqlite v1.11.0
 	github.com/octarq-org/octarq-plugins/contracts v0.1.0
-	github.com/octarq-org/octarq/server v1.0.2-0.20270101025201-4187fca2dc0c
+	github.com/octarq-org/octarq/server v1.0.2-0.20270101025745-e33471dabd88
 	gorm.io/gorm v1.31.2
 )
 
