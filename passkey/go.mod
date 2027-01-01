@@ -5,7 +5,7 @@ go 1.27.5
 require (
 	github.com/glebarez/sqlite v1.11.0
 	github.com/go-webauthn/webauthn v0.18.2
-	github.com/octarq-org/octarq/server v1.0.3-0.20270101050359-b7e421477244
+	github.com/octarq-org/octarq/server v1.0.3-0.20270101051202-7af2be2949cf
 	gorm.io/gorm v1.31.2
 )
 
