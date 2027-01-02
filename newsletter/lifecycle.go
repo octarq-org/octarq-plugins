@@ -77,9 +77,9 @@ func (p *Plugin) Menus() []plugin.MenuItem {
 			Label:        "Newsletter",
 			Path:         "/newsletter",
 			Icon:         "send",
-			Category:     "Messaging",
+			Category:     "Growth & Audience",
 			Area:         "operations",
-			Order:        25,
+			Order:        20,
 			RequiredRole: "admin",
 		},
 	}

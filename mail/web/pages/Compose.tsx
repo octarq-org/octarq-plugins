@@ -1,6 +1,6 @@
-import { Field, Input, Textarea, Modal, Button, Select, FormError, buttonVariants, toast, useTranslation } from "@octarq/plugin-sdk";
-import { useEffect, useState, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Field, Input, Textarea, Modal, Button, Select, FormError, buttonVariants, openIntegrationConfig, toast, useTranslation } from "@octarq/plugin-sdk";
+import { useCallback, useEffect, useState, useRef } from "react";
+import { NavLink } from "react-router-dom";
 import { mailApi, MailContact } from "../api";
 import { CheckCircle, Save, AlertTriangle } from "lucide-react";
 import { ReplyDraft } from "./types";
@@ -32,62 +32,79 @@ export function Compose({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const toContainerRef = useRef<HTMLDivElement>(null);
   const blurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(true);
   const { t } = useTranslation();
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
     };
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
+  const loadSenders = useCallback(async (preferredId?: number) => {
     setLoadingSenders(true);
-    (async () => {
-      try {
-        const res = await fetch("/api/vault/items?provider_type=communication", {
-          credentials: "same-origin",
-        });
-        if (res.status === 404) {
-          const list = await mailApi.smtpSenders();
-          if (cancelled) return;
-          setSenderSource("local");
-          setSenders(list);
-          setSmtpSenderId(list.length > 0 ? list[0].id : 0);
-          return;
-        }
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const raw = Array.isArray(data) ? data : (data?.body ?? []);
-        const commSenders = (Array.isArray(raw) ? raw : []).filter(
-          (item: any) => item.provider === "smtp" || item.provider === "resend"
-        );
-        if (cancelled) return;
-        setSenderSource("integration");
-        setSenders(commSenders);
-        const preferred = commSenders.find((s: any) => s.isDefault) || commSenders[0];
+    try {
+      const res = await fetch("/api/vault/items?provider_type=communication", {
+        credentials: "same-origin",
+      });
+      if (res.status === 404) {
+        const list = await mailApi.smtpSenders();
+        if (!mountedRef.current) return;
+        setSenderSource("local");
+        setSenders(list);
+        const preferred =
+          (preferredId ? list.find((s: any) => s.id === preferredId) : undefined) ||
+          list[0];
         setSmtpSenderId(preferred ? preferred.id : 0);
-      } catch {
-        if (cancelled) return;
-        setSenderSource(null);
-        setSenders([]);
-        setSmtpSenderId(0);
-      } finally {
-        if (!cancelled) setLoadingSenders(false);
+        return;
       }
-    })();
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const raw = Array.isArray(data) ? data : (data?.body ?? []);
+      const commSenders = (Array.isArray(raw) ? raw : []).filter(
+        (item: any) => item.provider === "smtp" || item.provider === "resend"
+      );
+      if (!mountedRef.current) return;
+      setSenderSource("integration");
+      setSenders(commSenders);
+      const preferred =
+        (preferredId ? commSenders.find((s: any) => s.id === preferredId) : undefined) ||
+        commSenders.find((s: any) => s.isDefault) ||
+        commSenders[0];
+      setSmtpSenderId(preferred ? preferred.id : 0);
+    } catch {
+      if (!mountedRef.current) return;
+      setSenderSource(null);
+      setSenders([]);
+      setSmtpSenderId(0);
+    } finally {
+      if (mountedRef.current) setLoadingSenders(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadSenders();
 
     mailApi.settings().then((s: any) => {
-      if (s.autoWrapLinks) {
+      if (mountedRef.current && s.autoWrapLinks) {
         setAutoWrapLinksEnabled(true);
         setTrackLinks(true);
       }
     }).catch(() => {});
+  }, [loadSenders]);
 
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  async function handleConfigureSmtp() {
+    const res = await openIntegrationConfig({
+      category: "communication",
+      provider: "smtp",
+      mode: "create",
+    });
+    if (res.saved) {
+      await loadSenders(res.itemId);
+    }
+  }
 
   useEffect(() => {
     if (!to.trim()) {
@@ -172,12 +189,22 @@ export function Compose({
                 </div>
               </div>
               {senderSource === "integration" && (
-                <Link
-                  to="/settings/integrations?category=communication"
-                  className={buttonVariants({ variant: "primary", size: "sm" })}
-                >
-                  {t("settings.openIntegrationsHub")} →
-                </Link>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={() => void handleConfigureSmtp()}
+                  >
+                    {t("settings.addSmtp")}
+                  </Button>
+                  <NavLink
+                    to="/settings/integrations?category=communication"
+                    className={buttonVariants({ variant: "outline", size: "sm" })}
+                  >
+                    {t("settings.openIntegrationsHub")} →
+                  </NavLink>
+                </div>
               )}
             </div>
           ) : (

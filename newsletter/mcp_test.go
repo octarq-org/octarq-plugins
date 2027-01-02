@@ -27,7 +27,7 @@ func TestPluginMetadataAndHelpDocsFS(t *testing.T) {
 		t.Fatalf("unexpected Describe(): %+v", info)
 	}
 	menus := p.Menus()
-	if len(menus) != 1 || menus[0].Path != "/newsletter" || menus[0].RequiredRole != "admin" {
+	if len(menus) != 1 || menus[0].Path != "/newsletter" || menus[0].Category != "Growth & Audience" || menus[0].Area != "operations" || menus[0].Order != 20 || menus[0].RequiredRole != "admin" {
 		t.Fatalf("unexpected Menus(): %+v", menus)
 	}
 

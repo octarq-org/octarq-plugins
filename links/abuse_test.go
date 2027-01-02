@@ -538,8 +538,14 @@ func TestAbuseMenus(t *testing.T) {
 			if m.Path != "/links/abuse" {
 				t.Errorf("menu path = %q, want /links/abuse", m.Path)
 			}
-			if m.Category != "Security" {
-				t.Errorf("menu category = %q, want Security", m.Category)
+			if m.Category != "Compliance" {
+				t.Errorf("menu category = %q, want Compliance", m.Category)
+			}
+			if m.Area != "governance" {
+				t.Errorf("menu area = %q, want governance", m.Area)
+			}
+			if m.Order != 20 {
+				t.Errorf("menu order = %d, want 20", m.Order)
 			}
 			if m.RequiredRole != "admin" {
 				t.Errorf("menu requiredRole = %q, want admin", m.RequiredRole)

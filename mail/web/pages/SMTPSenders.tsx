@@ -1,4 +1,4 @@
-import { Empty, Field, Input, Modal, Badge, StatusBadge, Button, PageSection, PageRows, Separator, Skeleton, toast, confirmDialog, FormError, useTranslation, roleSatisfies, useCurrentRole } from "@octarq/plugin-sdk";
+import { Empty, Field, Input, Modal, Badge, StatusBadge, Button, PageSection, PageRows, Separator, Skeleton, toast, confirmDialog, FormError, openIntegrationConfig, useTranslation, roleSatisfies, useCurrentRole } from "@octarq/plugin-sdk";
 import { Fragment, useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { mailApi, SMTPSender } from "../api";
@@ -61,6 +61,29 @@ export function SMTPSenders() {
   }
   useEffect(() => { load(); }, []);
 
+  async function handleAddIntegration() {
+    const res = await openIntegrationConfig({
+      category: "communication",
+      provider: "smtp",
+      mode: "create",
+    });
+    if (res.saved) {
+      await load();
+    }
+  }
+
+  async function handleEditIntegration(sender: any) {
+    const res = await openIntegrationConfig({
+      category: "communication",
+      provider: sender.provider || "smtp",
+      itemId: sender.id,
+      mode: "edit",
+    });
+    if (res.saved) {
+      await load();
+    }
+  }
+
   async function remove(id: number) {
     if (!(await confirmDialog(t("settings.confirmRemoveSmtp")))) return;
     try {
@@ -106,11 +129,9 @@ export function SMTPSenders() {
             {t("settings.addSmtp")}
           </Button>
         ) : canManageSMTP && mode === "integration" ? (
-          <NavLink to="/settings/integrations?category=communication">
-            <Button variant="primary" className="text-xs py-1 px-2.5">
-              {t("settings.openIntegrationsHub")}
-            </Button>
-          </NavLink>
+          <Button variant="primary" className="text-xs py-1 px-2.5" onClick={() => void handleAddIntegration()}>
+            {t("settings.addSmtp")}
+          </Button>
         ) : null
       }
     >
@@ -157,7 +178,17 @@ export function SMTPSenders() {
           </PageRows>
         </div>
       ) : senders.length === 0 ? (
-        <Empty reason={t("settings.noSmtpSenders")} className="mt-3">
+        <Empty
+          reason={t("settings.noSmtpSenders")}
+          className="mt-3"
+          action={
+            canManageSMTP && mode === "integration" ? (
+              <Button variant="outline" size="sm" className="text-xs" onClick={() => void handleAddIntegration()}>
+                {t("settings.addSmtp")}
+              </Button>
+            ) : undefined
+          }
+        >
           <Send />
         </Empty>
       ) : (
@@ -204,11 +235,9 @@ export function SMTPSenders() {
                       {testingId === s.id ? t("settings.testing") : t("settings.test")}
                     </Button>
                     {mode === "integration" ? (
-                      <NavLink to="/settings/integrations?category=communication">
-                        <Button variant="subtle" className="text-xs py-1 px-2.5">
-                          {t("settings.openIntegrationsHub")}
-                        </Button>
-                      </NavLink>
+                      <Button variant="subtle" onClick={() => void handleEditIntegration(s)} className="text-xs py-1 px-2.5">
+                        {t("settings.editSmtp")}
+                      </Button>
                     ) : (
                       <>
                         <Button variant="subtle" onClick={() => setEditing(s)} className="text-xs py-1 px-2.5">
