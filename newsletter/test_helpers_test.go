@@ -33,6 +33,7 @@ type sentMail struct {
 	Subject  string
 	HTMLBody string
 	TextBody string
+	Headers  map[string]string
 }
 
 type mailRecorder struct {
@@ -42,7 +43,7 @@ type mailRecorder struct {
 	failAll error
 }
 
-func (m *mailRecorder) send(orgID uint, to, subject, htmlBody, textBody string) error {
+func (m *mailRecorder) send(orgID uint, to, subject, htmlBody, textBody string, headers map[string]string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.failAll != nil {
@@ -51,12 +52,20 @@ func (m *mailRecorder) send(orgID uint, to, subject, htmlBody, textBody string) 
 	if err := m.failFor[to]; err != nil {
 		return err
 	}
+	var hdrCopy map[string]string
+	if len(headers) > 0 {
+		hdrCopy = make(map[string]string, len(headers))
+		for k, v := range headers {
+			hdrCopy[k] = v
+		}
+	}
 	m.sent = append(m.sent, sentMail{
 		OrgID:    orgID,
 		To:       to,
 		Subject:  subject,
 		HTMLBody: htmlBody,
 		TextBody: textBody,
+		Headers:  hdrCopy,
 	})
 	return nil
 }
@@ -110,7 +119,7 @@ func newTestEnv(t *testing.T, withMailer bool) *testEnv {
 	reg := plugin.NewRegistry()
 	mailer := &mailRecorder{failFor: map[string]error{}}
 	if withMailer {
-		reg.Provide(plugin.ServiceMessagingSend, plugin.MessagingSender(mailer.send))
+		reg.Provide(plugin.ServiceMessagingSendWithHeaders, plugin.MessagingHeaderSender(mailer.send))
 	}
 
 	host := &plugin.TestHost{

@@ -86,7 +86,7 @@ All 4 tables are prefixed with `newsletter_`, carry `owner_id` tenant isolation,
 - `Describe()`: `Title: "Newsletter"`, `Category: plugin.CategoryMessaging`, `Tags: []string{"newsletter", "subscriptions", "broadcast"}`, `Requires: []string{"mail"}`.
 - `Menus()`: `{ID: "newsletter", Label: "Newsletter", Path: "/newsletter", Icon: "newspaper", Category: "Messaging", Area: "operations", Order: 25, RequiredRole: "admin"}`.
 - `HelpDocsFS()`: `//go:embed docs` containing `docs/newsletter.md` and `docs/newsletter.zh.md`. Never embed `SPEC.md`.
-- Messaging lookup: `plugin.LookupAs[plugin.MessagingSender](ctx, plugin.ServiceMessagingSend)`. If unavailable during confirm-email dispatch, test send, or issue send, fail closed with HTTP `503 Service Unavailable`.
+- Messaging lookup: `plugin.LookupAs[plugin.MessagingHeaderSender](ctx, plugin.ServiceMessagingSendWithHeaders)`. If unavailable during confirm-email dispatch, test send, or issue send, fail closed with HTTP `503 Service Unavailable`. Issue sends attach `List-Unsubscribe: <unsubURL>` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`.
 
 ## Public Endpoints (Unscoped, Strict Fail-Closed)
 

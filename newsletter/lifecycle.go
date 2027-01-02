@@ -134,11 +134,11 @@ func (p *Plugin) trustProxy() bool {
 	return p.host != nil && p.host.TrustProxy()
 }
 
-func (p *Plugin) messagingSender() (plugin.MessagingSender, bool) {
+func (p *Plugin) messagingSender() (plugin.MessagingHeaderSender, bool) {
 	if p.ctx == nil {
 		return nil, false
 	}
-	sender, ok := plugin.LookupAs[plugin.MessagingSender](p.ctx, plugin.ServiceMessagingSend)
+	sender, ok := plugin.LookupAs[plugin.MessagingHeaderSender](p.ctx, plugin.ServiceMessagingSendWithHeaders)
 	if !ok || sender == nil {
 		return nil, false
 	}

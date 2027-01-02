@@ -75,10 +75,13 @@ func TestMountRegistersMessagingServices(t *testing.T) {
 
 	New().Mount(nil, pctx)
 
-	for _, name := range []string{plugin.ServiceMessagingSend, plugin.ServiceMessagingSendSystem, plugin.ServiceMessagingReady} {
+	for _, name := range []string{plugin.ServiceMessagingSend, plugin.ServiceMessagingSendWithHeaders, plugin.ServiceMessagingSendSystem, plugin.ServiceMessagingReady} {
 		if _, ok := reg.Lookup(name); !ok {
 			t.Fatalf("Mount did not register %q", name)
 		}
+	}
+	if _, ok := plugin.LookupAs[plugin.MessagingHeaderSender](pctx, plugin.ServiceMessagingSendWithHeaders); !ok {
+		t.Fatal("ServiceMessagingSendWithHeaders does not resolve as plugin.MessagingHeaderSender")
 	}
 
 	ready, ok := plugin.LookupAs[plugin.MessagingReady](pctx, plugin.ServiceMessagingReady)

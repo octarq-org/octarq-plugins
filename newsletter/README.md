@@ -13,7 +13,7 @@ It provides multi-tenant newsletter lists, fail-closed public subscription forms
 - **RFC 8058 One-Click Unsubscribe**: Supports both `GET` browser links and `POST` one-click unsubscribe requests with `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
 - **Markdown Issue Authoring & Broadcasts**: Safe Markdown-to-HTML rendering (escapes raw HTML, blocks unsafe URL schemes), test email sending, atomic `draft -> sending` claim, and per-recipient delivery logs.
 - **Agent-Native MCP Tools**: Exposes `newsletter_list_lists`, `newsletter_list_subscribers`, `newsletter_list_issues`, and `newsletter_create_draft_issue` with strict `org_id` isolation.
-- **Messaging Seam**: Dispatches emails through `plugin.ServiceMessagingSend` (`mail` plugin) and fails closed with HTTP `503` when unavailable.
+- **Messaging Seam**: Dispatches emails through `plugin.ServiceMessagingSendWithHeaders` (`mail` plugin) with RFC 8058 `List-Unsubscribe` and `List-Unsubscribe-Post` headers on issue sends, and fails closed with HTTP `503` when unavailable.
 
 ---
 

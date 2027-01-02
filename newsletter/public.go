@@ -229,7 +229,7 @@ func (p *Plugin) handlePublicSubscribe(w http.ResponseWriter, r *http.Request) {
 					return err
 				}
 			}
-			return sender(org.ID, email, subject, htmlBody, textBody)
+			return sender(org.ID, email, subject, htmlBody, textBody, nil)
 		})
 		if sendErr != nil {
 			writeJSONError(w, http.StatusServiceUnavailable, "failed to send confirmation email")

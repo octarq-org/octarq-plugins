@@ -170,6 +170,7 @@ func (p *Plugin) Mount(mux plugin.Mux, ctx *plugin.Context) {
 		ctx.Provide(plugin.PurgeServiceName("mail"), plugin.PurgeFunc(p.purge))
 		ctx.Provide(plugin.ExportServiceName("mail"), plugin.ExportFunc(p.exportData))
 		ctx.Provide(plugin.ServiceMessagingSend, plugin.MessagingSender(p.sendMail))
+		ctx.Provide(plugin.ServiceMessagingSendWithHeaders, plugin.MessagingHeaderSender(p.sendMailWithHeaders))
 		ctx.Provide(plugin.ServiceMessagingReady, plugin.MessagingReady(p.mailReady))
 		ctx.Provide(plugin.ServiceMessagingSendSystem, plugin.SystemMessagingSender(p.sendSystemMail))
 		ctx.Provide(plugin.MCPExportServiceName("mailboxes"), plugin.MCPExporter(p.mcpExportMailboxes))

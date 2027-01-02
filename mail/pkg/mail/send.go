@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"net/smtp"
+	"slices"
 	"strings"
 	"time"
 
@@ -22,12 +23,97 @@ func stripCRLF(s string) string {
 	return strings.NewReplacer("\r", "", "\n", "", "\x00", "").Replace(s)
 }
 
+var reservedHeaders = map[string]struct{}{
+	"from":                      {},
+	"to":                        {},
+	"cc":                        {},
+	"bcc":                       {},
+	"sender":                    {},
+	"return-path":               {},
+	"resent-bcc":                {},
+	"dkim-signature":            {},
+	"subject":                   {},
+	"mime-version":              {},
+	"content-type":              {},
+	"content-transfer-encoding": {},
+	"date":                      {},
+	"message-id":                {},
+}
+
+func isValidHeaderName(name string) bool {
+	if name == "" {
+		return false
+	}
+	for i := 0; i < len(name); i++ {
+		c := name[i]
+		if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') {
+			continue
+		}
+		switch c {
+		case '!', '#', '$', '%', '&', '\'', '*', '+', '-', '.', '^', '_', '`', '|', '~':
+			continue
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+func hasControlChar(s string) bool {
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if c < 0x20 || c == 0x7f {
+			return true
+		}
+	}
+	return false
+}
+
+func sanitizeHeaders(in map[string]string) map[string]string {
+	if len(in) == 0 {
+		return nil
+	}
+	keys := make([]string, 0, len(in))
+	for k := range in {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+
+	out := make(map[string]string, len(in))
+	seenLower := make(map[string]struct{}, len(in))
+	for _, k := range keys {
+		v := in[k]
+		if hasControlChar(k) || hasControlChar(v) {
+			continue
+		}
+		cleanKey := strings.TrimSpace(k)
+		cleanVal := strings.TrimSpace(v)
+		if !isValidHeaderName(cleanKey) || cleanVal == "" {
+			continue
+		}
+		lowerKey := strings.ToLower(cleanKey)
+		if _, blocked := reservedHeaders[lowerKey]; blocked {
+			continue
+		}
+		if _, dup := seenLower[lowerKey]; dup {
+			continue
+		}
+		seenLower[lowerKey] = struct{}{}
+		out[cleanKey] = cleanVal
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
 type Message struct {
-	From    string   `json:"from,omitempty"`
-	To      []string `json:"to"`
-	Subject string   `json:"subject"`
-	Text    string   `json:"text,omitempty"`
-	HTML    string   `json:"html,omitempty"`
+	From    string            `json:"from,omitempty"`
+	To      []string          `json:"to"`
+	Subject string            `json:"subject"`
+	Text    string            `json:"text,omitempty"`
+	HTML    string            `json:"html,omitempty"`
+	Headers map[string]string `json:"headers,omitempty"`
 }
 
 type Sender interface {
@@ -58,6 +144,16 @@ func (s *SMTPSender) Send(m Message) error {
 	fmt.Fprintf(&b, "From: %s\r\n", stripCRLF(from))
 	fmt.Fprintf(&b, "To: %s\r\n", strings.Join(to, ", "))
 	fmt.Fprintf(&b, "Subject: %s\r\n", mime.QEncoding.Encode("utf-8", m.Subject))
+	if hdrs := sanitizeHeaders(m.Headers); len(hdrs) > 0 {
+		keys := make([]string, 0, len(hdrs))
+		for k := range hdrs {
+			keys = append(keys, k)
+		}
+		slices.Sort(keys)
+		for _, k := range keys {
+			fmt.Fprintf(&b, "%s: %s\r\n", k, hdrs[k])
+		}
+	}
 	fmt.Fprintf(&b, "MIME-Version: 1.0\r\n")
 	if m.HTML != "" {
 		fmt.Fprintf(&b, "Content-Type: text/html; charset=UTF-8\r\n\r\n%s", m.HTML)
@@ -154,6 +250,9 @@ func (s *ResendSender) Send(m Message) error {
 		payload["html"] = m.HTML
 	} else {
 		payload["text"] = m.Text
+	}
+	if hdrs := sanitizeHeaders(m.Headers); len(hdrs) > 0 {
+		payload["headers"] = hdrs
 	}
 	body, err := json.Marshal(payload)
 	if err != nil {

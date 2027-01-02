@@ -272,3 +272,48 @@ func TestSendErrors(t *testing.T) {
 		}
 	})
 }
+
+func TestSMTPSenderSanitizedHeaders(t *testing.T) {
+	safehttp.SetAllowPrivateSMTP(true)
+	defer safehttp.SetAllowPrivateSMTP(false)
+
+	port, getReceived := startMockSMTPServer(t, mockSMTPOptions{})
+	sender := NewCustomSender("127.0.0.1", port, "", "", "default@example.com")
+	err := sender.Send(Message{
+		To:      []string{"bob@example.com"},
+		Subject: "Weekly Digest",
+		Text:    "Hello",
+		Headers: map[string]string{
+			"List-Unsubscribe":      "<https://example.com/u>",
+			"list-unsubscribe":      "<https://evil.example.com/dup>",
+			"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+			"X-Injected":            "ok\r\nBcc: evil@example.com",
+			"X-Ctrl":                "bad\x0bval",
+			"From":                  "spoofed@example.com",
+			"Sender":                "spoofed@example.com",
+			"Return-Path":           "<bounce@evil.example.com>",
+			"Bcc":                   "hidden@example.com",
+			"To":                    "other@example.com",
+			"Content-Type":          "text/plain; charset=evil",
+			"Bad Key":               "nope",
+			"Bad:Key":               "nope",
+		},
+	})
+	if err != nil {
+		t.Fatalf("Send failed: %v", err)
+	}
+	msgs := getReceived()
+	if len(msgs) != 1 {
+		t.Fatalf("got %d messages, want 1", len(msgs))
+	}
+	raw := msgs[0]
+	if !strings.Contains(raw, "List-Unsubscribe: <https://example.com/u>\r\n") {
+		t.Fatalf("expected List-Unsubscribe header, got:\n%s", raw)
+	}
+	if !strings.Contains(raw, "List-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n") {
+		t.Fatalf("expected List-Unsubscribe-Post header, got:\n%s", raw)
+	}
+	if strings.Contains(raw, "evil.example.com") || strings.Contains(raw, "evil@example.com") || strings.Contains(raw, "X-Injected") || strings.Contains(raw, "X-Ctrl") || strings.Contains(raw, "spoofed@example.com") || strings.Contains(raw, "Sender:") || strings.Contains(raw, "Return-Path:") || strings.Contains(raw, "other@example.com") || strings.Contains(raw, "charset=evil") || strings.Contains(raw, "Bad Key") || strings.Contains(raw, "Bad:Key") {
+		t.Fatalf("reserved, duplicate, or invalid header leaked into SMTP payload:\n%s", raw)
+	}
+}
