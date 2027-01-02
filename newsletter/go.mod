@@ -6,7 +6,7 @@ require (
 	github.com/danielgtaylor/huma/v2 v2.38.0
 	github.com/glebarez/sqlite v1.11.0
 	github.com/modelcontextprotocol/go-sdk v1.6.1
-	github.com/octarq-org/octarq/server v1.0.3-0.20270102023120-d1eceb9449d1
+	github.com/octarq-org/octarq/server v1.0.3-0.20270102035344-30098c78c0db
 	gorm.io/gorm v1.31.2
 )
 

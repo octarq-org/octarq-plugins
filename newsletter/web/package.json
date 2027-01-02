@@ -1,6 +1,6 @@
 {
   "name": "@octarq/plugin-newsletter",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Newsletter lists, double opt-in subscribers, and issue broadcasting plugin for Octarq",
   "type": "module",
   "main": "./index.ts",
