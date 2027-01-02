@@ -159,7 +159,7 @@ func (p *Plugin) handlePublicSubscribe(w http.ResponseWriter, r *http.Request) {
 
 		var existing NewsletterSubscriber
 		lookupErr := p.db.Where("owner_id = ? AND list_id = ? AND email = ?", org.ID, list.ID, email).First(&existing).Error
-		if lookupErr == nil && existing.Status == SubscriberStatusSubscribed {
+		if lookupErr == nil && (existing.Status == SubscriberStatusSubscribed || existing.Status == SubscriberStatusBounced) {
 			writeJSON(w, http.StatusAccepted, map[string]string{
 				"message": "Check your email to confirm your subscription.",
 			})
@@ -178,51 +178,6 @@ func (p *Plugin) handlePublicSubscribe(w http.ResponseWriter, r *http.Request) {
 		tokenHash := sha256Hex(rawToken)
 		expiresAt := now.Add(confirmTokenTTL)
 
-		if errors.Is(lookupErr, gorm.ErrRecordNotFound) {
-			unsubToken, err := generateRandomToken()
-			if err != nil {
-				writeJSONError(w, http.StatusInternalServerError, "failed to generate unsubscribe token")
-				return
-			}
-			sub := NewsletterSubscriber{
-				OwnerID:          org.ID,
-				ListID:           list.ID,
-				Email:            email,
-				Status:           SubscriberStatusPending,
-				Source:           source,
-				Referer:          referer,
-				ConfirmTokenHash: tokenHash,
-				ConfirmExpiresAt: &expiresAt,
-				UnsubToken:       unsubToken,
-			}
-			if err := p.db.Create(&sub).Error; err != nil {
-				writeJSONError(w, http.StatusInternalServerError, "failed to save subscription")
-				return
-			}
-		} else {
-			unsubToken := existing.UnsubToken
-			if unsubToken == "" {
-				unsubToken, err = generateRandomToken()
-				if err != nil {
-					writeJSONError(w, http.StatusInternalServerError, "failed to generate unsubscribe token")
-					return
-				}
-			}
-			updates := map[string]any{
-				"status":             SubscriberStatusPending,
-				"source":             source,
-				"referer":            referer,
-				"confirm_token_hash": tokenHash,
-				"confirm_expires_at": &expiresAt,
-				"unsub_token":        unsubToken,
-				"updated_at":         now,
-			}
-			if err := p.db.Model(&existing).Updates(updates).Error; err != nil {
-				writeJSONError(w, http.StatusInternalServerError, "failed to update subscription")
-				return
-			}
-		}
-
 		confirmURL := baseURL + "/api/public/newsletter/confirm?token=" + url.QueryEscape(rawToken)
 		subject := fmt.Sprintf("Confirm your subscription to %s", list.Name)
 		htmlBody := fmt.Sprintf(
@@ -232,7 +187,51 @@ func (p *Plugin) handlePublicSubscribe(w http.ResponseWriter, r *http.Request) {
 		)
 		textBody := fmt.Sprintf("Please confirm your subscription to %s:\n\n%s\n\nThis link expires in 24 hours.", list.Name, confirmURL)
 
-		if err := sender(org.ID, email, subject, htmlBody, textBody); err != nil {
+		sendErr := p.db.Transaction(func(tx *gorm.DB) error {
+			if errors.Is(lookupErr, gorm.ErrRecordNotFound) {
+				unsubToken, genErr := generateRandomToken()
+				if genErr != nil {
+					return genErr
+				}
+				sub := NewsletterSubscriber{
+					OwnerID:          org.ID,
+					ListID:           list.ID,
+					Email:            email,
+					Status:           SubscriberStatusPending,
+					Source:           source,
+					Referer:          referer,
+					ConfirmTokenHash: tokenHash,
+					ConfirmExpiresAt: &expiresAt,
+					UnsubToken:       unsubToken,
+				}
+				if err := tx.Create(&sub).Error; err != nil {
+					return err
+				}
+			} else {
+				unsubToken := existing.UnsubToken
+				if unsubToken == "" {
+					var genErr error
+					unsubToken, genErr = generateRandomToken()
+					if genErr != nil {
+						return genErr
+					}
+				}
+				updates := map[string]any{
+					"status":             SubscriberStatusPending,
+					"source":             source,
+					"referer":            referer,
+					"confirm_token_hash": tokenHash,
+					"confirm_expires_at": &expiresAt,
+					"unsub_token":        unsubToken,
+					"updated_at":         now,
+				}
+				if err := tx.Model(&existing).Updates(updates).Error; err != nil {
+					return err
+				}
+			}
+			return sender(org.ID, email, subject, htmlBody, textBody)
+		})
+		if sendErr != nil {
 			writeJSONError(w, http.StatusServiceUnavailable, "failed to send confirmation email")
 			return
 		}

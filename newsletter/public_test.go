@@ -3,6 +3,7 @@ package newsletter
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -10,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/octarq-org/octarq/server/plugin"
 )
 
 func TestPublicSubscribeOptionsAndCORS(t *testing.T) {
@@ -77,6 +80,81 @@ func TestPublicSubscribeOptionsAndCORS(t *testing.T) {
 	env.mux.ServeHTTP(recMissingOrg, reqMissingOrg)
 	if recMissingOrg.Code != http.StatusNotFound {
 		t.Fatalf("expected 404 for unknown org, got %d", recMissingOrg.Code)
+	}
+}
+
+func TestSecurityFixesUTF8HostAndRollback(t *testing.T) {
+	if got := truncateString("你好世界测试", 3); got != "你好世" {
+		t.Fatalf("truncateString UTF-8 = %q, want %q", got, "你好世")
+	}
+
+	env := newTestEnv(t, true)
+	env.plugin.baseURLOverride = ""
+	origHost := env.plugin.host
+	env.plugin.host = &plugin.TestHost{}
+	spoofReq := httptest.NewRequest(http.MethodPost, "/api/public/newsletter/acme/updates/subscribe", nil)
+	spoofReq.Host = "evil.example"
+	if got, ok := env.plugin.resolveBaseURL(spoofReq); ok || got != "" {
+		t.Fatalf("resolveBaseURL must reject untrusted Host, got (%q, %v)", got, ok)
+	}
+	env.plugin.host = origHost
+
+	env.plugin.baseURLOverride = "https://news.acme.test"
+	env.db.Create(&NewsletterList{
+		OwnerID:        1,
+		ListKey:        "updates",
+		Name:           "Updates",
+		AllowedOrigins: `["https://blog.example.com"]`,
+		DoubleOptIn:    true,
+		Status:         ListStatusActive,
+	})
+	unsubTok, _ := generateRandomToken()
+	env.db.Create(&NewsletterSubscriber{
+		OwnerID:    1,
+		ListID:     1,
+		Email:      "stay-unsub@example.com",
+		Status:     SubscriberStatusUnsubscribed,
+		UnsubToken: unsubTok,
+	})
+	bouncedTok, _ := generateRandomToken()
+	env.db.Create(&NewsletterSubscriber{
+		OwnerID:    1,
+		ListID:     1,
+		Email:      "stay-bounced@example.com",
+		Status:     SubscriberStatusBounced,
+		UnsubToken: bouncedTok,
+	})
+
+	env.mailer.failAll = errors.New("smtp down")
+	body := `{"email":"stay-unsub@example.com","source":"footer"}`
+	req := httptest.NewRequest(http.MethodPost, "/api/public/newsletter/acme/updates/subscribe", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Origin", "https://blog.example.com")
+	rec := httptest.NewRecorder()
+	env.mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("expected 503 on send failure, got %d", rec.Code)
+	}
+	var after NewsletterSubscriber
+	env.db.Where("email = ?", "stay-unsub@example.com").First(&after)
+	if after.Status != SubscriberStatusUnsubscribed || after.Source != "" {
+		t.Fatalf("send failure mutated subscriber: %+v", after)
+	}
+
+	env.mailer.failAll = nil
+	bodyBounced := `{"email":"stay-bounced@example.com"}`
+	reqBounced := httptest.NewRequest(http.MethodPost, "/api/public/newsletter/acme/updates/subscribe", strings.NewReader(bodyBounced))
+	reqBounced.Header.Set("Content-Type", "application/json")
+	reqBounced.Header.Set("Origin", "https://blog.example.com")
+	recBounced := httptest.NewRecorder()
+	env.mux.ServeHTTP(recBounced, reqBounced)
+	if recBounced.Code != http.StatusAccepted {
+		t.Fatalf("expected non-enumerating 202 for bounced, got %d", recBounced.Code)
+	}
+	var afterBounced NewsletterSubscriber
+	env.db.Where("email = ?", "stay-bounced@example.com").First(&afterBounced)
+	if afterBounced.Status != SubscriberStatusBounced {
+		t.Fatalf("bounced subscriber must remain bounced, got %q", afterBounced.Status)
 	}
 }
 

@@ -81,7 +81,7 @@ const EMPTY_LIST_FORM: ListFormState = {
   fromName: "",
   replyTo: "",
   allowedOriginsText: "",
-  doubleOptIn: false,
+  doubleOptIn: true,
   status: "active",
 };
 
@@ -171,7 +171,7 @@ function renderInlineMarkdown(text: string): ReactNode[] {
       parts.push(
         <code
           key={`c-${keyIndex++}`}
-          className="rounded bg-[var(--surface-2)] px-1 py-0.5 font-mono text-xs"
+          className="rounded bg-[var(--muted)] px-1 py-0.5 font-mono text-xs"
         >
           {token.slice(1, -1)}
         </code>,
@@ -190,7 +190,7 @@ function renderInlineMarkdown(text: string): ReactNode[] {
 function MarkdownPreview({ source, emptyText }: { source: string; emptyText: string }) {
   const trimmed = source.trim();
   if (!trimmed) {
-    return <p className="text-sm text-[var(--ink-3)]">{emptyText}</p>;
+    return <p className="text-sm text-[var(--muted-foreground)]">{emptyText}</p>;
   }
 
   const lines = trimmed.split("\n");
@@ -201,7 +201,7 @@ function MarkdownPreview({ source, emptyText }: { source: string; emptyText: str
   const flushList = () => {
     if (listItems.length === 0) return;
     blocks.push(
-      <ul key={`ul-${blockIndex++}`} className="list-disc space-y-1 pl-5 text-sm text-[var(--ink)]">
+      <ul key={`ul-${blockIndex++}`} className="list-disc space-y-1 pl-5 text-sm text-[var(--foreground)]">
         {listItems.map((item, idx) => (
           <li key={idx}>{renderInlineMarkdown(item)}</li>
         ))}
@@ -219,21 +219,21 @@ function MarkdownPreview({ source, emptyText }: { source: string; emptyText: str
     if (line.startsWith("### ")) {
       flushList();
       blocks.push(
-        <h3 key={`h3-${blockIndex++}`} className="text-sm font-semibold text-[var(--ink)]">
+        <h3 key={`h3-${blockIndex++}`} className="text-sm font-semibold text-[var(--foreground)]">
           {renderInlineMarkdown(line.slice(4))}
         </h3>,
       );
     } else if (line.startsWith("## ")) {
       flushList();
       blocks.push(
-        <h2 key={`h2-${blockIndex++}`} className="text-base font-semibold text-[var(--ink)]">
+        <h2 key={`h2-${blockIndex++}`} className="text-base font-semibold text-[var(--foreground)]">
           {renderInlineMarkdown(line.slice(3))}
         </h2>,
       );
     } else if (line.startsWith("# ")) {
       flushList();
       blocks.push(
-        <h1 key={`h1-${blockIndex++}`} className="text-lg font-semibold text-[var(--ink)]">
+        <h1 key={`h1-${blockIndex++}`} className="text-lg font-semibold text-[var(--foreground)]">
           {renderInlineMarkdown(line.slice(2))}
         </h1>,
       );
@@ -242,7 +242,7 @@ function MarkdownPreview({ source, emptyText }: { source: string; emptyText: str
     } else {
       flushList();
       blocks.push(
-        <p key={`p-${blockIndex++}`} className="text-sm leading-relaxed text-[var(--ink)]">
+        <p key={`p-${blockIndex++}`} className="text-sm leading-relaxed text-[var(--foreground)]">
           {renderInlineMarkdown(line)}
         </p>,
       );
@@ -899,9 +899,9 @@ export default function NewsletterPage() {
                     <TR key={list.id}>
                       <TD className="font-mono text-xs">{list.listKey}</TD>
                       <TD>
-                        <div className="font-medium text-[var(--ink)]">{list.name}</div>
+                        <div className="font-medium text-[var(--foreground)]">{list.name}</div>
                         {list.description ? (
-                          <div className="text-xs text-[var(--ink-3)]">{list.description}</div>
+                          <div className="text-xs text-[var(--muted-foreground)]">{list.description}</div>
                         ) : null}
                       </TD>
                       <TD>
@@ -959,7 +959,7 @@ export default function NewsletterPage() {
             </PageCard>
           ) : (
             <PageCard>
-              <div className="flex flex-wrap items-center gap-3 border-b border-[var(--line)] p-4">
+              <div className="flex flex-wrap items-center gap-3 border-b border-[var(--border)] p-4">
                 <div className="min-w-[200px]">
                   <Select
                     aria-label={t("newsletter.selectList")}
@@ -1051,7 +1051,7 @@ export default function NewsletterPage() {
                             </StatusBadge>
                           </TD>
                           <TD>{subscriber.source || "—"}</TD>
-                          <TD className="text-xs text-[var(--ink-2)]">
+                          <TD className="text-xs text-[var(--muted-foreground)]">
                             {formatDate(subscriber.subscribedAt ?? subscriber.createdAt)}
                           </TD>
                           <TD className="text-right">
@@ -1069,7 +1069,7 @@ export default function NewsletterPage() {
                     </TBody>
                   </Table>
                   {subscribersTotal > PAGE_SIZE ? (
-                    <div className="flex items-center justify-between border-t border-[var(--line)] px-4 py-3 text-xs text-[var(--ink-2)]">
+                    <div className="flex items-center justify-between border-t border-[var(--border)] px-4 py-3 text-xs text-[var(--muted-foreground)]">
                       <span>
                         {t("newsletter.pageInfo", { page: subPage, totalPages: subTotalPages })}
                       </span>
@@ -1117,7 +1117,7 @@ export default function NewsletterPage() {
             </PageCard>
           ) : (
             <PageCard>
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] p-4">
                 <div className="min-w-[200px]">
                   <Select
                     aria-label={t("newsletter.selectList")}
@@ -1181,17 +1181,17 @@ export default function NewsletterPage() {
                     <TBody>
                       {issues.map((issue) => (
                         <TR key={issue.id}>
-                          <TD className="font-medium text-[var(--ink)]">{issue.subject}</TD>
+                          <TD className="font-medium text-[var(--foreground)]">{issue.subject}</TD>
                           <TD>
                             <StatusBadge tone={issueStatusTone(issue.status)}>
                               {issueStatusLabel(issue.status)}
                             </StatusBadge>
                           </TD>
-                          <TD className="text-xs text-[var(--ink-2)]">
+                          <TD className="text-xs text-[var(--muted-foreground)]">
                             {issue.sentCount} / {issue.totalCount}
                             {issue.failedCount > 0 ? ` (${issue.failedCount} ${t("newsletter.statusFailed")})` : ""}
                           </TD>
-                          <TD className="text-xs text-[var(--ink-2)]">
+                          <TD className="text-xs text-[var(--muted-foreground)]">
                             {formatDate(issue.sentAt ?? issue.createdAt)}
                           </TD>
                           <TD className="text-right">
@@ -1248,7 +1248,7 @@ export default function NewsletterPage() {
                     </TBody>
                   </Table>
                   {issuesTotal > PAGE_SIZE ? (
-                    <div className="flex items-center justify-between border-t border-[var(--line)] px-4 py-3 text-xs text-[var(--ink-2)]">
+                    <div className="flex items-center justify-between border-t border-[var(--border)] px-4 py-3 text-xs text-[var(--muted-foreground)]">
                       <span>
                         {t("newsletter.pageInfo", { page: issuePage, totalPages: issueTotalPages })}
                       </span>
@@ -1355,7 +1355,7 @@ export default function NewsletterPage() {
               />
             </Field>
             <div className="flex items-center justify-between gap-4">
-              <span className="text-sm text-[var(--ink)]">{t("newsletter.fieldDoubleOptIn")}</span>
+              <span className="text-sm text-[var(--foreground)]">{t("newsletter.fieldDoubleOptIn")}</span>
               <Switch
                 aria-label={t("newsletter.fieldDoubleOptIn")}
                 checked={listForm.doubleOptIn}
@@ -1461,7 +1461,7 @@ export default function NewsletterPage() {
             </Field>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-[var(--ink)]">
+                <span className="text-sm font-medium text-[var(--foreground)]">
                   {t("newsletter.issueBodyLabel")}
                 </span>
                 <TabBar
@@ -1482,7 +1482,7 @@ export default function NewsletterPage() {
                   placeholder={t("newsletter.issueBodyPlaceholder")}
                 />
               ) : (
-                <div className="min-h-[240px] rounded-md border border-[var(--line)] bg-[var(--surface-0)] p-4">
+                <div className="min-h-[240px] rounded-md border border-[var(--border)] bg-[var(--background)] p-4">
                   <MarkdownPreview
                     source={issueBodyMarkdown}
                     emptyText={t("newsletter.issuePreviewEmpty")}
@@ -1551,16 +1551,16 @@ export default function NewsletterPage() {
                             {deliveryStatusLabel(delivery.status)}
                           </StatusBadge>
                         </TD>
-                        <TD className="text-xs text-[var(--ink-2)]">
+                        <TD className="text-xs text-[var(--muted-foreground)]">
                           {formatDate(delivery.sentAt ?? delivery.createdAt)}
                         </TD>
-                        <TD className="text-xs text-[var(--ink-3)]">{delivery.error || "—"}</TD>
+                        <TD className="text-xs text-[var(--muted-foreground)]">{delivery.error || "—"}</TD>
                       </TR>
                     ))}
                   </TBody>
                 </Table>
                 {deliveriesTotal > PAGE_SIZE ? (
-                  <div className="flex items-center justify-between pt-2 text-xs text-[var(--ink-2)]">
+                  <div className="flex items-center justify-between pt-2 text-xs text-[var(--muted-foreground)]">
                     <span>
                       {t("newsletter.pageInfo", {
                         page: deliveriesPage,

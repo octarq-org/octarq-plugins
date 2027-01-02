@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 )
 
 var listKeyRegex = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}$`)
@@ -108,8 +109,12 @@ func sha256Hex(raw string) string {
 
 func truncateString(s string, max int) string {
 	s = strings.TrimSpace(s)
-	if len(s) <= max {
+	if max <= 0 || s == "" {
+		return ""
+	}
+	if utf8.RuneCountInString(s) <= max {
 		return s
 	}
-	return s[:max]
+	runes := []rune(s)
+	return string(runes[:max])
 }

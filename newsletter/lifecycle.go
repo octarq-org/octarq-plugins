@@ -3,6 +3,7 @@ package newsletter
 import (
 	"embed"
 	"io/fs"
+	"net"
 	"net/http"
 	"net/url"
 	"strings"
@@ -178,15 +179,21 @@ func (p *Plugin) resolveBaseURL(r *http.Request) (string, bool) {
 			}
 		}
 	}
-	if r != nil && r.Host != "" && len(r.Header.Values("Host")) <= 1 {
-		host := strings.TrimSpace(r.Host)
-		if !strings.ContainsAny(host, " \t\r\n,/\\?#@\"'<>%") {
-			scheme := "http"
-			if origin.Secure(r, p.trustProxy()) {
-				scheme = "https"
+	if r != nil && r.Host != "" && len(r.Header.Values("Host")) <= 1 && p.host != nil && p.host.Hosts() != nil {
+		rawHost := strings.TrimSpace(r.Host)
+		if !strings.ContainsAny(rawHost, " \t\r\n,/\\?#@\"'<>%") {
+			hostOnly := rawHost
+			if h, _, err := net.SplitHostPort(rawHost); err == nil {
+				hostOnly = h
 			}
-			if norm, ok := normalizeBaseURL(scheme + "://" + host); ok {
-				return norm, true
+			if hostOnly != "" && p.host.Hosts().ServesTraffic(strings.ToLower(hostOnly)) {
+				scheme := "http"
+				if origin.Secure(r, p.trustProxy()) {
+					scheme = "https"
+				}
+				if norm, ok := normalizeBaseURL(scheme + "://" + rawHost); ok {
+					return norm, true
+				}
 			}
 		}
 	}

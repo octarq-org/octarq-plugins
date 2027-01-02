@@ -352,6 +352,9 @@ func (p *Plugin) sendIssue(_ context.Context, input *SendIssueInput) (*IssueItem
 	if err := p.db.Where("owner_id = ? AND list_id = ? AND status = ?", orgID, issue.ListID, SubscriberStatusSubscribed).
 		Order("id ASC").
 		Find(&subscribers).Error; err != nil {
+		_ = p.db.Model(&NewsletterIssue{}).
+			Where("id = ? AND owner_id = ? AND status = ?", issue.ID, orgID, IssueStatusSending).
+			Updates(map[string]any{"status": IssueStatusDraft, "updated_at": p.currentTime()}).Error
 		return nil, huma.Error500InternalServerError("failed to load subscribers")
 	}
 
@@ -361,14 +364,6 @@ func (p *Plugin) sendIssue(_ context.Context, input *SendIssueInput) (*IssueItem
 
 	for i := range subscribers {
 		sub := subscribers[i]
-		if sub.UnsubToken == "" {
-			tok, genErr := generateRandomToken()
-			if genErr == nil {
-				sub.UnsubToken = tok
-				_ = p.db.Model(&sub).Update("unsub_token", tok).Error
-			}
-		}
-
 		delivNow := p.currentTime()
 		delivery := NewsletterDelivery{
 			OwnerID:      orgID,
@@ -382,6 +377,29 @@ func (p *Plugin) sendIssue(_ context.Context, input *SendIssueInput) (*IssueItem
 		if err := p.db.Create(&delivery).Error; err != nil {
 			failedCount++
 			continue
+		}
+
+		if sub.UnsubToken == "" {
+			tok, genErr := generateRandomToken()
+			if genErr != nil {
+				failedCount++
+				_ = p.db.Model(&delivery).Updates(map[string]any{
+					"status":     DeliveryStatusFailed,
+					"error":      "failed to generate unsubscribe token",
+					"updated_at": p.currentTime(),
+				}).Error
+				continue
+			}
+			if updErr := p.db.Model(&sub).Update("unsub_token", tok).Error; updErr != nil {
+				failedCount++
+				_ = p.db.Model(&delivery).Updates(map[string]any{
+					"status":     DeliveryStatusFailed,
+					"error":      "failed to persist unsubscribe token",
+					"updated_at": p.currentTime(),
+				}).Error
+				continue
+			}
+			sub.UnsubToken = tok
 		}
 
 		unsubURL := baseURL + "/api/public/newsletter/unsubscribe?token=" + url.QueryEscape(sub.UnsubToken)
@@ -416,16 +434,19 @@ func (p *Plugin) sendIssue(_ context.Context, input *SendIssueInput) (*IssueItem
 	}
 
 	doneTime := p.currentTime()
+	finalUpdates := map[string]any{
+		"status":       finalStatus,
+		"total_count":  totalCount,
+		"sent_count":   sentCount,
+		"failed_count": failedCount,
+		"updated_at":   doneTime,
+	}
+	if finalStatus == IssueStatusSent {
+		finalUpdates["sent_at"] = &doneTime
+	}
 	if err := p.db.Model(&NewsletterIssue{}).
 		Where("id = ? AND owner_id = ?", issue.ID, orgID).
-		Updates(map[string]any{
-			"status":       finalStatus,
-			"total_count":  totalCount,
-			"sent_count":   sentCount,
-			"failed_count": failedCount,
-			"sent_at":      &doneTime,
-			"updated_at":   doneTime,
-		}).Error; err != nil {
+		Updates(finalUpdates).Error; err != nil {
 		return nil, huma.Error500InternalServerError("failed to finalize issue status")
 	}
 
