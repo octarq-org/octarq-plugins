@@ -28,6 +28,10 @@ var reservedHeaders = map[string]struct{}{
 	"to":                        {},
 	"cc":                        {},
 	"bcc":                       {},
+	"sender":                    {},
+	"return-path":               {},
+	"resent-bcc":                {},
+	"dkim-signature":            {},
 	"subject":                   {},
 	"mime-version":              {},
 	"content-type":              {},
@@ -36,23 +40,65 @@ var reservedHeaders = map[string]struct{}{
 	"message-id":                {},
 }
 
+func isValidHeaderName(name string) bool {
+	if name == "" {
+		return false
+	}
+	for i := 0; i < len(name); i++ {
+		c := name[i]
+		if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') {
+			continue
+		}
+		switch c {
+		case '!', '#', '$', '%', '&', '\'', '*', '+', '-', '.', '^', '_', '`', '|', '~':
+			continue
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+func hasControlChar(s string) bool {
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if c < 0x20 || c == 0x7f {
+			return true
+		}
+	}
+	return false
+}
+
 func sanitizeHeaders(in map[string]string) map[string]string {
 	if len(in) == 0 {
 		return nil
 	}
+	keys := make([]string, 0, len(in))
+	for k := range in {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+
 	out := make(map[string]string, len(in))
-	for k, v := range in {
-		cleanKey := strings.TrimSpace(stripCRLF(k))
-		cleanVal := strings.TrimSpace(stripCRLF(v))
-		if cleanKey == "" || cleanVal == "" {
+	seenLower := make(map[string]struct{}, len(in))
+	for _, k := range keys {
+		v := in[k]
+		if hasControlChar(k) || hasControlChar(v) {
 			continue
 		}
-		if strings.ContainsRune(cleanKey, ':') {
+		cleanKey := strings.TrimSpace(k)
+		cleanVal := strings.TrimSpace(v)
+		if !isValidHeaderName(cleanKey) || cleanVal == "" {
 			continue
 		}
-		if _, blocked := reservedHeaders[strings.ToLower(cleanKey)]; blocked {
+		lowerKey := strings.ToLower(cleanKey)
+		if _, blocked := reservedHeaders[lowerKey]; blocked {
 			continue
 		}
+		if _, dup := seenLower[lowerKey]; dup {
+			continue
+		}
+		seenLower[lowerKey] = struct{}{}
 		out[cleanKey] = cleanVal
 	}
 	if len(out) == 0 {

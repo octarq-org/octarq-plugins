@@ -91,7 +91,9 @@ func TestResendSenderSanitizedHeaders(t *testing.T) {
 		Text:    "Hello",
 		Headers: map[string]string{
 			"List-Unsubscribe":      "<https://example.com/u>",
+			"list-unsubscribe":      "<https://evil.example.com/dup>",
 			"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+			"X-Injected":            "ok\r\nBcc: evil@example.com",
 			"From":                  "spoofed@example.com",
 			"Content-Type":          "text/evil",
 			"Empty":                 "   ",

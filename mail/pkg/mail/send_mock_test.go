@@ -284,12 +284,18 @@ func TestSMTPSenderSanitizedHeaders(t *testing.T) {
 		Subject: "Weekly Digest",
 		Text:    "Hello",
 		Headers: map[string]string{
-			"List-Unsubscribe":      "<https://example.com/u>\r\nBcc: evil@example.com",
+			"List-Unsubscribe":      "<https://example.com/u>",
+			"list-unsubscribe":      "<https://evil.example.com/dup>",
 			"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+			"X-Injected":            "ok\r\nBcc: evil@example.com",
+			"X-Ctrl":                "bad\x0bval",
 			"From":                  "spoofed@example.com",
+			"Sender":                "spoofed@example.com",
+			"Return-Path":           "<bounce@evil.example.com>",
 			"Bcc":                   "hidden@example.com",
 			"To":                    "other@example.com",
 			"Content-Type":          "text/plain; charset=evil",
+			"Bad Key":               "nope",
 			"Bad:Key":               "nope",
 		},
 	})
@@ -301,13 +307,13 @@ func TestSMTPSenderSanitizedHeaders(t *testing.T) {
 		t.Fatalf("got %d messages, want 1", len(msgs))
 	}
 	raw := msgs[0]
-	if !strings.Contains(raw, "List-Unsubscribe: <https://example.com/u>Bcc: evil@example.com\r\n") {
-		t.Fatalf("expected sanitized List-Unsubscribe header without CRLF split, got:\n%s", raw)
+	if !strings.Contains(raw, "List-Unsubscribe: <https://example.com/u>\r\n") {
+		t.Fatalf("expected List-Unsubscribe header, got:\n%s", raw)
 	}
 	if !strings.Contains(raw, "List-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n") {
 		t.Fatalf("expected List-Unsubscribe-Post header, got:\n%s", raw)
 	}
-	if strings.Contains(raw, "\r\nBcc:") || strings.Contains(raw, "spoofed@example.com") || strings.Contains(raw, "other@example.com") || strings.Contains(raw, "charset=evil") || strings.Contains(raw, "Bad:Key") {
-		t.Fatalf("reserved or malformed header leaked into SMTP payload:\n%s", raw)
+	if strings.Contains(raw, "evil.example.com") || strings.Contains(raw, "evil@example.com") || strings.Contains(raw, "X-Injected") || strings.Contains(raw, "X-Ctrl") || strings.Contains(raw, "spoofed@example.com") || strings.Contains(raw, "Sender:") || strings.Contains(raw, "Return-Path:") || strings.Contains(raw, "other@example.com") || strings.Contains(raw, "charset=evil") || strings.Contains(raw, "Bad Key") || strings.Contains(raw, "Bad:Key") {
+		t.Fatalf("reserved, duplicate, or invalid header leaked into SMTP payload:\n%s", raw)
 	}
 }
