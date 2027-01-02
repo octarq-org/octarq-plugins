@@ -51,8 +51,8 @@ importers:
   _template/web:
     devDependencies:
       '@octarq/plugin-sdk':
-        specifier: ^0.33.0
-        version: 0.33.0(@tanstack/react-query@5.107.1(@types/react@18.3.31)(react@18.3.1))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: ^0.34.0
+        version: 0.34.0(@tanstack/react-query@5.107.1(@types/react@18.3.31)(react@18.3.1))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@types/react':
         specifier: ^18.3.1
         version: 18.3.31
@@ -76,8 +76,8 @@ importers:
         version: 1.71.0(@types/react@18.3.31)(react@18.3.1)
     devDependencies:
       '@octarq/plugin-sdk':
-        specifier: ^0.33.0
-        version: 0.33.0(@tanstack/react-query@5.107.1(@types/react@18.3.31)(react@18.3.1))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: ^0.34.0
+        version: 0.34.0(@tanstack/react-query@5.107.1(@types/react@18.3.31)(react@18.3.1))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@types/react':
         specifier: ^18.3.1
         version: 18.3.31
@@ -104,8 +104,8 @@ importers:
         version: 1.71.0(@types/react@18.3.31)(react@18.3.1)
     devDependencies:
       '@octarq/plugin-sdk':
-        specifier: ^0.33.0
-        version: 0.33.0(@tanstack/react-query@5.107.1(@types/react@18.3.31)(react@18.3.1))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: ^0.34.0
+        version: 0.34.0(@tanstack/react-query@5.107.1(@types/react@18.3.31)(react@18.3.1))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@types/react':
         specifier: ^18.3.1
         version: 18.3.31
@@ -132,8 +132,8 @@ importers:
         version: 1.71.0(@types/react@18.3.31)(react@18.3.1)
     devDependencies:
       '@octarq/plugin-sdk':
-        specifier: ^0.33.0
-        version: 0.33.0(@tanstack/react-query@5.107.1(@types/react@18.3.31)(react@18.3.1))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: ^0.34.0
+        version: 0.34.0(@tanstack/react-query@5.107.1(@types/react@18.3.31)(react@18.3.1))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@types/react':
         specifier: ^18.3.1
         version: 18.3.31
@@ -157,8 +157,8 @@ importers:
         version: 1.71.0(@types/react@18.3.31)(react@18.3.1)
     devDependencies:
       '@octarq/plugin-sdk':
-        specifier: ^0.33.0
-        version: 0.33.0(@tanstack/react-query@5.107.1(@types/react@18.3.31)(react@18.3.1))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: ^0.34.0
+        version: 0.34.0(@tanstack/react-query@5.107.1(@types/react@18.3.31)(react@18.3.1))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@types/react':
         specifier: ^18.3.1
         version: 18.3.31
@@ -181,8 +181,8 @@ importers:
   maillink/web:
     devDependencies:
       '@octarq/plugin-sdk':
-        specifier: ^0.33.0
-        version: 0.33.0(@tanstack/react-query@5.107.1(@types/react@18.3.31)(react@18.3.1))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: ^0.34.0
+        version: 0.34.0(@tanstack/react-query@5.107.1(@types/react@18.3.31)(react@18.3.1))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@types/react':
         specifier: ^18.3.1
         version: 18.3.31
@@ -206,8 +206,8 @@ importers:
         version: 1.71.0(@types/react@18.3.31)(react@18.3.1)
     devDependencies:
       '@octarq/plugin-sdk':
-        specifier: ^0.33.0
-        version: 0.33.0(@tanstack/react-query@5.107.1(@types/react@18.3.31)(react@18.3.1))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: ^0.34.0
+        version: 0.34.0(@tanstack/react-query@5.107.1(@types/react@18.3.31)(react@18.3.1))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@types/react':
         specifier: ^18.3.1
         version: 18.3.31
@@ -234,8 +234,8 @@ importers:
         version: 1.71.0(@types/react@18.3.31)(react@18.3.1)
     devDependencies:
       '@octarq/plugin-sdk':
-        specifier: ^0.33.0
-        version: 0.33.0(@tanstack/react-query@5.107.1(@types/react@18.3.31)(react@18.3.1))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: ^0.34.0
+        version: 0.34.0(@tanstack/react-query@5.107.1(@types/react@18.3.31)(react@18.3.1))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@types/react':
         specifier: ^18.3.1
         version: 18.3.31
@@ -259,8 +259,8 @@ importers:
         version: 1.71.0(@types/react@18.3.31)(react@18.3.1)
     devDependencies:
       '@octarq/plugin-sdk':
-        specifier: ^0.33.0
-        version: 0.33.0(@tanstack/react-query@5.107.1(@types/react@18.3.31)(react@18.3.1))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: ^0.34.0
+        version: 0.34.0(@tanstack/react-query@5.107.1(@types/react@18.3.31)(react@18.3.1))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@types/react':
         specifier: ^18.3.1
         version: 18.3.31
@@ -284,8 +284,8 @@ importers:
         version: 1.71.0(@types/react@18.3.31)(react@18.3.1)
     devDependencies:
       '@octarq/plugin-sdk':
-        specifier: ^0.33.0
-        version: 0.33.0(@tanstack/react-query@5.107.1(@types/react@18.3.31)(react@18.3.1))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: ^0.34.0
+        version: 0.34.0(@tanstack/react-query@5.107.1(@types/react@18.3.31)(react@18.3.1))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@types/react':
         specifier: ^18.3.1
         version: 18.3.31
@@ -548,8 +548,8 @@ packages:
   '@jridgewell/sourcemap-codec@1.6.0':
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
 
-  '@octarq/plugin-sdk@0.33.0':
-    resolution: {integrity: sha512-H/L4hArC34qcXENTk7E5tvMc58fZAdzd8tlrp98Pz6Tx4a5N53CZ2xLmjHC6e9HxCGbMY6Lf2lNFBJ5E/0aFSw==}
+  '@octarq/plugin-sdk@0.34.0':
+    resolution: {integrity: sha512-rZiU5KdZCwmhquW6Fl3ZJypYHFcSnzrgFhyko5wLvS3pzhr/LACgnUkwRwyZXz/JFDtohFN7Si2tgTPlqmKQ5g==}
     peerDependencies:
       '@tanstack/react-query': ^5.0.0
       react: ^18.0.0 || ^19.0.0
@@ -1424,7 +1424,7 @@ snapshots:
 
   '@jridgewell/sourcemap-codec@1.6.0': {}
 
-  '@octarq/plugin-sdk@0.33.0(@tanstack/react-query@5.107.1(@types/react@18.3.31)(react@18.3.1))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@octarq/plugin-sdk@0.34.0(@tanstack/react-query@5.107.1(@types/react@18.3.31)(react@18.3.1))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
       '@base-ui/react': 1.6.0(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@tanstack/react-query': 5.107.1(@types/react@18.3.31)(react@18.3.1)
