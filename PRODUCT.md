@@ -146,4 +146,4 @@ The host shell renders canonical gate titles for `disabled` (`"Plugin disabled"`
 
 ## Merge Enforcement
 
-`octarq` blocks merges that fail `CI` or `Acceptance guard` through its ruleset. `octarq-plugins` and `octarq-pro` run the same two checks, but their repository settings cannot block merges. The Owner reviews the checks and merges by hand; this is the recorded Owner decision from 2026-12-30. The three repositories keep the same `scripts/acceptance-guard.mjs` and `docs/ACCEPTANCE-GUARD.md` bytes.
+`octarq` blocks merges that fail `CI` or `Acceptance guard` through its active ruleset. `octarq-plugins` blocks merges through its active ruleset on `main`, which requires its status checks and an up-to-date branch. `octarq-pro` runs the same `CI` and `Acceptance guard` checks, but GitHub does not offer rulesets for this private repository on the current plan. The Owner reviews the checks and merges by hand; this is the recorded Owner decision from 2026-12-30. The three repositories keep the same `scripts/acceptance-guard.mjs` and `docs/ACCEPTANCE-GUARD.md` bytes.
