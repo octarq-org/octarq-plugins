@@ -124,6 +124,20 @@ Octarq Plugins provides the official feature plugins (`dns`, `links`, `llmgatewa
 - **Exit criteria**: Registered passkeys remain usable across sessions until deleted, replayed challenges are rejected, and deleting another user's credential fails without mutating their data.
 - **Evidence**: `cd passkey && GOWORK=off go test ./... -race`, root `pnpm check-types && pnpm lint:ui && pnpm test`.
 
+### 9. Newsletter & Email Subscriptions (`newsletter` — `/admin/newsletter`)
+
+- **Who**: Workspace Owner / Admin (manage lists, allowed origins, double opt-in, subscribers, bulk imports, Markdown issues, test sends, broadcasts, and delivery logs), External Visitors (subscribe via public endpoint, confirm double opt-in, and unsubscribe via RFC 8058 one-click links), and AI Agent (`newsletter_list_lists`, `newsletter_list_subscribers`, `newsletter_list_issues`, `newsletter_create_draft_issue`).
+- **Path**:
+  1. Sign in as a Workspace Admin and open `/admin/newsletter`.
+  2. Create a newsletter list with exact `allowedOrigins` and optional double opt-in, then import existing subscribers (dry-run preview and apply) or collect signups through `POST /api/public/newsletter/{orgSlug}/{listKey}/subscribe`.
+  3. Draft a Markdown issue, send a test email, confirm broadcast delivery via the confirmation dialog, and inspect per-recipient delivery status.
+
+- **Entry criteria**: An authenticated Workspace Admin loads `/admin/newsletter` with `newsletter` and `mail` (`messaging.send`) mounted and active.
+- **Success state**: Lists, subscribers, draft issues, and per-recipient delivery rows persist across reloads, public subscriptions follow non-enumerating double opt-in or direct opt-in, and RFC 8058 unsubscribe links mark subscribers unsubscribed without exposing tokens in admin JSON or MCP output.
+- **Failure state**: When no lists exist, the empty state displays `"No newsletter lists yet. Create one to start collecting subscribers."` (zh: `"还没有通讯列表。创建一个以开始收集订阅者。"`). Empty subscriber and issue views display `"No subscribers found."` (zh: `"未找到订阅者。"`) and `"No issues yet. Draft one to send to your subscribers."` (zh: `"还没有期刊。先创建一份草稿。"`). List load errors display `"Could not load newsletter lists."` (zh: `"无法加载通讯列表。"`), invalid list keys display `"Enter a valid list key (lowercase letters, numbers, hyphens, underscores)."` (zh: `"请输入有效的列表标识（小写字母、数字、短横线、下划线）。"`), and missing mail sender returns `"Mail sending is not configured in this workspace."` (zh: `"当前工作区未配置邮件发送服务。"`).
+- **Exit criteria**: Subscribers and issues persist scoped to `owner_id`, duplicate sends and edits to sent issues are rejected, and unsubscribe tokens remain omitted from admin and MCP responses.
+- **Evidence**: `cd newsletter && GOWORK=off go test ./... -race`, root `pnpm check-types && pnpm lint:ui && pnpm test`.
+
 ## Acceptance Anchor Policy
 
 Plugin routes follow the four route gate states specified in `octarq/packages/plugin-sdk/SPEC.md` (D-02): `unlicensed`, `denied`, `unavailable`, and `disabled`. Every plugin page must handle those gate states through `@octarq/plugin-sdk` primitives rather than rendering raw transport errors or blank screens.
