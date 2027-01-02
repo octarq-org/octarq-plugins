@@ -1,6 +1,6 @@
 {
   "name": "@octarq/plugin-pt",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "description": "Private-tracker account manager plugin for Octarq: refresh logins, sign in daily, and read traffic statistics.",
   "type": "module",
   "main": "./index.ts",
@@ -9,7 +9,7 @@
     ".": "./index.ts"
   },
   "peerDependencies": {
-    "@octarq/plugin-sdk": "^0.34.0",
+    "@octarq/plugin-sdk": "^0.35.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
@@ -17,7 +17,7 @@
     "lucide-react": "^1.21.0"
   },
   "devDependencies": {
-    "@octarq/plugin-sdk": "^0.34.0",
+    "@octarq/plugin-sdk": "^0.35.0",
     "@types/react": "^18.3.1",
     "@types/react-dom": "^18.3.1",
     "react": "^18.3.1",

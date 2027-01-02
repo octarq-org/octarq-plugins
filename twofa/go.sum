@@ -178,8 +178,8 @@ github.com/modelcontextprotocol/go-sdk v1.6.1 h1:0zOSupjKUxPKSocPT1Wtago+mUHU2/u
 github.com/modelcontextprotocol/go-sdk v1.6.1/go.mod h1:kzm3kzFL1/+AziGOE0nUs3gvPoNxMCvkxokMkuFapXQ=
 github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 h1:C3w9PqII01/Oq1c1nUAm88MOHcQC9l5mIlSMApZMrHA=
 github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822/go.mod h1:+n7T8mK8HuQTcFwEeznm/DIxMOiR9yIdICNftLE1DvQ=
-github.com/octarq-org/octarq/server v1.0.3-0.20270102062845-c803048b4360 h1:jlkjCPXpVKkbVwX1GsDZdM78rrFqKCS+chLftYn53EA=
-github.com/octarq-org/octarq/server v1.0.3-0.20270102062845-c803048b4360/go.mod h1:YwYM30afxShnw9saPMyCvQL9xWB7/LmATwf1OU7lqRs=
+github.com/octarq-org/octarq/server v1.0.3-0.20270102122242-c2e5864b4c10 h1:8oGg5zfcPfuM0d7CqsBtRMaA+PY+1t+l2xE9o1ApzBU=
+github.com/octarq-org/octarq/server v1.0.3-0.20270102122242-c2e5864b4c10/go.mod h1:YwYM30afxShnw9saPMyCvQL9xWB7/LmATwf1OU7lqRs=
 github.com/paulmach/orb v0.13.0 h1:r7n7mQGGF+cj/CbcivEj9J3HGK+XR+yXnvzRdq9saIw=
 github.com/paulmach/orb v0.13.0/go.mod h1:6scRWINywA2Jf05dcjOfLfxrUIMECvTSG2MVbRLxu/k=
 github.com/pb33f/ordered-map/v2 v2.3.1 h1:5319HDO0aw4DA4gzi+zv4FXU9UlSs3xGZ40wcP1nBjY=
