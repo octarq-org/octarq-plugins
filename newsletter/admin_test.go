@@ -219,6 +219,16 @@ func TestAdminIssueLifecycleSendAndDeliveries(t *testing.T) {
 	if sentIssue.Status != IssueStatusSent || sentIssue.TotalCount != 2 || sentIssue.SentCount != 1 || sentIssue.FailedCount != 1 {
 		t.Fatalf("unexpected send summary: %+v", sentIssue)
 	}
+	lastMail, ok := env.mailer.last()
+	if !ok {
+		t.Fatal("expected sent mail recorded")
+	}
+	if !strings.HasPrefix(lastMail.Headers["List-Unsubscribe"], "<https://octarq.test/api/public/newsletter/unsubscribe?token=") || !strings.HasSuffix(lastMail.Headers["List-Unsubscribe"], ">") {
+		t.Fatalf("unexpected List-Unsubscribe header: %q", lastMail.Headers["List-Unsubscribe"])
+	}
+	if lastMail.Headers["List-Unsubscribe-Post"] != "List-Unsubscribe=One-Click" {
+		t.Fatalf("unexpected List-Unsubscribe-Post header: %q", lastMail.Headers["List-Unsubscribe-Post"])
+	}
 
 	recSendAgain := env.doAdmin(http.MethodPost, fmt.Sprintf("/api/newsletter/issues/%d/send", issue.ID), nil, 1, 1, "admin")
 	if recSendAgain.Code != http.StatusConflict {
@@ -267,5 +277,50 @@ func TestAdminIssueLifecycleSendAndDeliveries(t *testing.T) {
 	env.db.Model(&NewsletterList{}).Where("owner_id = 1").Count(&remaining)
 	if remaining != 0 {
 		t.Fatalf("expected 0 lists after purge, got %d", remaining)
+	}
+}
+
+func TestIssueSendFullFailureOmitsSentAt(t *testing.T) {
+	env := newTestEnv(t, true)
+	recList := env.doAdmin(http.MethodPost, "/api/newsletter/lists", map[string]any{
+		"listKey": "fail-test",
+		"name":    "Fail Test",
+	}, 1, 1, "admin")
+	var list NewsletterListDTO
+	_ = json.Unmarshal(recList.Body.Bytes(), &list)
+
+	env.doAdmin(http.MethodPost, fmt.Sprintf("/api/newsletter/lists/%d/subscribers/import", list.ID), map[string]any{
+		"emails": []string{"only@example.com"},
+	}, 1, 1, "admin")
+
+	recIssue := env.doAdmin(http.MethodPost, fmt.Sprintf("/api/newsletter/lists/%d/issues", list.ID), map[string]any{
+		"subject":      "All Fail",
+		"bodyMarkdown": "Body",
+	}, 1, 1, "admin")
+	var issue IssueDTO
+	_ = json.Unmarshal(recIssue.Body.Bytes(), &issue)
+
+	env.mailer.failAll = errors.New("smtp connection refused")
+	recSend := env.doAdmin(http.MethodPost, fmt.Sprintf("/api/newsletter/issues/%d/send", issue.ID), nil, 1, 1, "admin")
+	if recSend.Code != http.StatusOK {
+		t.Fatalf("expected 200 on send response, got %d body=%s", recSend.Code, recSend.Body.String())
+	}
+	var postDTO IssueDTO
+	_ = json.Unmarshal(recSend.Body.Bytes(), &postDTO)
+	if postDTO.Status != IssueStatusFailed || postDTO.SentAt != "" {
+		t.Fatalf("expected failed status with empty sentAt on POST response, got %+v", postDTO)
+	}
+
+	recGet := env.doAdmin(http.MethodGet, fmt.Sprintf("/api/newsletter/lists/%d/issues", list.ID), nil, 1, 1, "admin")
+	if recGet.Code != http.StatusOK {
+		t.Fatalf("expected 200 listing issues, got %d body=%s", recGet.Code, recGet.Body.String())
+	}
+	var listResp struct {
+		Issues []IssueDTO `json:"issues"`
+		Total  int64      `json:"total"`
+	}
+	_ = json.Unmarshal(recGet.Body.Bytes(), &listResp)
+	if len(listResp.Issues) != 1 || listResp.Issues[0].Status != IssueStatusFailed || listResp.Issues[0].SentAt != "" {
+		t.Fatalf("expected failed status with empty sentAt on GET list response, got %+v", listResp)
 	}
 }

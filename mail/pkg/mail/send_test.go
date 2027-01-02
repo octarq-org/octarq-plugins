@@ -1,6 +1,10 @@
 package mail
 
 import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 )
 
@@ -51,4 +55,57 @@ func TestResendSender(t *testing.T) {
 		HTML:    "<p>Hello</p>",
 	}
 	_ = s.Send(msgHTML)
+}
+
+type rewriteTransport struct {
+	target string
+	base   http.RoundTripper
+}
+
+func (rt rewriteTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	clone := req.Clone(req.Context())
+	clone.URL.Scheme = "http"
+	clone.URL.Host = rt.target
+	return rt.base.RoundTrip(clone)
+}
+
+func TestResendSenderSanitizedHeaders(t *testing.T) {
+	var gotPayload map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(body, &gotPayload)
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"id":"email_1"}`))
+	}))
+	defer srv.Close()
+
+	s := NewResendSender("re_test_dummy_key", "from@example.com").(*ResendSender)
+	s.client = &http.Client{Transport: rewriteTransport{
+		target: srv.Listener.Addr().String(),
+		base:   http.DefaultTransport,
+	}}
+
+	err := s.Send(Message{
+		To:      []string{"to@example.com"},
+		Subject: "Digest",
+		Text:    "Hello",
+		Headers: map[string]string{
+			"List-Unsubscribe":      "<https://example.com/u>",
+			"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+			"From":                  "spoofed@example.com",
+			"Content-Type":          "text/evil",
+			"Empty":                 "   ",
+			"Bad:Key":               "nope",
+		},
+	})
+	if err != nil {
+		t.Fatalf("Resend Send failed: %v", err)
+	}
+	hdrs, ok := gotPayload["headers"].(map[string]any)
+	if !ok {
+		t.Fatalf("expected headers object in payload, got %#v", gotPayload)
+	}
+	if len(hdrs) != 2 || hdrs["List-Unsubscribe"] != "<https://example.com/u>" || hdrs["List-Unsubscribe-Post"] != "List-Unsubscribe=One-Click" {
+		t.Fatalf("unexpected headers payload: %#v", hdrs)
+	}
 }

@@ -328,6 +328,10 @@ func (p *Plugin) sendSystemMail(to, subject, htmlBody, textBody string) error {
 }
 
 func (p *Plugin) sendMail(orgID uint, to, subject, htmlBody, textBody string) error {
+	return p.sendMailWithHeaders(orgID, to, subject, htmlBody, textBody, nil)
+}
+
+func (p *Plugin) sendMailWithHeaders(orgID uint, to, subject, htmlBody, textBody string, headers map[string]string) error {
 	if p.isSuppressed(orgID, to) {
 		return fmt.Errorf("recipient address %s is in suppression list", to)
 	}
@@ -358,7 +362,7 @@ func (p *Plugin) sendMail(orgID uint, to, subject, htmlBody, textBody string) er
 		if sErr != nil {
 			return fmt.Errorf("invalid %s integration for org %d: %w", item.Provider, orgID, sErr)
 		}
-		if err := sender.Send(mail.Message{From: from, To: []string{to}, Subject: subject, HTML: htmlBody, Text: textBody}); err != nil {
+		if err := sender.Send(mail.Message{From: from, To: []string{to}, Subject: subject, HTML: htmlBody, Text: textBody, Headers: headers}); err != nil {
 			if p.publishEvent != nil {
 				p.publishEvent(orgID, "email.send_failed", map[string]any{"to": []string{to}, "subject": subject, "error": err.Error()})
 			}

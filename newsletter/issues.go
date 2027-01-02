@@ -301,7 +301,7 @@ func (p *Plugin) testIssue(_ context.Context, input *TestIssueInput) (*TestIssue
 	}
 
 	subject := "[Test] " + issue.Subject
-	if err := sender(orgID, email, subject, issue.BodyHTML, issue.BodyMarkdown); err != nil {
+	if err := sender(orgID, email, subject, issue.BodyHTML, issue.BodyMarkdown, nil); err != nil {
 		return nil, huma.Error503ServiceUnavailable("failed to send test email")
 	}
 
@@ -409,7 +409,11 @@ func (p *Plugin) sendIssue(_ context.Context, input *SendIssueInput) (*IssueItem
 		)
 		textBody := issue.BodyMarkdown + "\n\n---\nUnsubscribe: " + unsubURL
 
-		if sendErr := sender(orgID, sub.Email, issue.Subject, htmlBody, textBody); sendErr != nil {
+		headers := map[string]string{
+			"List-Unsubscribe":      "<" + unsubURL + ">",
+			"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+		}
+		if sendErr := sender(orgID, sub.Email, issue.Subject, htmlBody, textBody, headers); sendErr != nil {
 			failedCount++
 			failNow := p.currentTime()
 			_ = p.db.Model(&delivery).Updates(map[string]any{
@@ -454,7 +458,9 @@ func (p *Plugin) sendIssue(_ context.Context, input *SendIssueInput) (*IssueItem
 	issue.TotalCount = totalCount
 	issue.SentCount = sentCount
 	issue.FailedCount = failedCount
-	issue.SentAt = &doneTime
+	if finalStatus == IssueStatusSent {
+		issue.SentAt = &doneTime
+	}
 	issue.UpdatedAt = doneTime
 
 	return &IssueItemOutput{Body: toIssueDTO(issue)}, nil

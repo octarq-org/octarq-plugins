@@ -272,3 +272,42 @@ func TestSendErrors(t *testing.T) {
 		}
 	})
 }
+
+func TestSMTPSenderSanitizedHeaders(t *testing.T) {
+	safehttp.SetAllowPrivateSMTP(true)
+	defer safehttp.SetAllowPrivateSMTP(false)
+
+	port, getReceived := startMockSMTPServer(t, mockSMTPOptions{})
+	sender := NewCustomSender("127.0.0.1", port, "", "", "default@example.com")
+	err := sender.Send(Message{
+		To:      []string{"bob@example.com"},
+		Subject: "Weekly Digest",
+		Text:    "Hello",
+		Headers: map[string]string{
+			"List-Unsubscribe":      "<https://example.com/u>\r\nBcc: evil@example.com",
+			"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+			"From":                  "spoofed@example.com",
+			"Bcc":                   "hidden@example.com",
+			"To":                    "other@example.com",
+			"Content-Type":          "text/plain; charset=evil",
+			"Bad:Key":               "nope",
+		},
+	})
+	if err != nil {
+		t.Fatalf("Send failed: %v", err)
+	}
+	msgs := getReceived()
+	if len(msgs) != 1 {
+		t.Fatalf("got %d messages, want 1", len(msgs))
+	}
+	raw := msgs[0]
+	if !strings.Contains(raw, "List-Unsubscribe: <https://example.com/u>Bcc: evil@example.com\r\n") {
+		t.Fatalf("expected sanitized List-Unsubscribe header without CRLF split, got:\n%s", raw)
+	}
+	if !strings.Contains(raw, "List-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n") {
+		t.Fatalf("expected List-Unsubscribe-Post header, got:\n%s", raw)
+	}
+	if strings.Contains(raw, "\r\nBcc:") || strings.Contains(raw, "spoofed@example.com") || strings.Contains(raw, "other@example.com") || strings.Contains(raw, "charset=evil") || strings.Contains(raw, "Bad:Key") {
+		t.Fatalf("reserved or malformed header leaked into SMTP payload:\n%s", raw)
+	}
+}

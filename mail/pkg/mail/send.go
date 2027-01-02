@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"net/smtp"
+	"slices"
 	"strings"
 	"time"
 
@@ -22,12 +23,51 @@ func stripCRLF(s string) string {
 	return strings.NewReplacer("\r", "", "\n", "", "\x00", "").Replace(s)
 }
 
+var reservedHeaders = map[string]struct{}{
+	"from":                      {},
+	"to":                        {},
+	"cc":                        {},
+	"bcc":                       {},
+	"subject":                   {},
+	"mime-version":              {},
+	"content-type":              {},
+	"content-transfer-encoding": {},
+	"date":                      {},
+	"message-id":                {},
+}
+
+func sanitizeHeaders(in map[string]string) map[string]string {
+	if len(in) == 0 {
+		return nil
+	}
+	out := make(map[string]string, len(in))
+	for k, v := range in {
+		cleanKey := strings.TrimSpace(stripCRLF(k))
+		cleanVal := strings.TrimSpace(stripCRLF(v))
+		if cleanKey == "" || cleanVal == "" {
+			continue
+		}
+		if strings.ContainsRune(cleanKey, ':') {
+			continue
+		}
+		if _, blocked := reservedHeaders[strings.ToLower(cleanKey)]; blocked {
+			continue
+		}
+		out[cleanKey] = cleanVal
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
 type Message struct {
-	From    string   `json:"from,omitempty"`
-	To      []string `json:"to"`
-	Subject string   `json:"subject"`
-	Text    string   `json:"text,omitempty"`
-	HTML    string   `json:"html,omitempty"`
+	From    string            `json:"from,omitempty"`
+	To      []string          `json:"to"`
+	Subject string            `json:"subject"`
+	Text    string            `json:"text,omitempty"`
+	HTML    string            `json:"html,omitempty"`
+	Headers map[string]string `json:"headers,omitempty"`
 }
 
 type Sender interface {
@@ -58,6 +98,16 @@ func (s *SMTPSender) Send(m Message) error {
 	fmt.Fprintf(&b, "From: %s\r\n", stripCRLF(from))
 	fmt.Fprintf(&b, "To: %s\r\n", strings.Join(to, ", "))
 	fmt.Fprintf(&b, "Subject: %s\r\n", mime.QEncoding.Encode("utf-8", m.Subject))
+	if hdrs := sanitizeHeaders(m.Headers); len(hdrs) > 0 {
+		keys := make([]string, 0, len(hdrs))
+		for k := range hdrs {
+			keys = append(keys, k)
+		}
+		slices.Sort(keys)
+		for _, k := range keys {
+			fmt.Fprintf(&b, "%s: %s\r\n", k, hdrs[k])
+		}
+	}
 	fmt.Fprintf(&b, "MIME-Version: 1.0\r\n")
 	if m.HTML != "" {
 		fmt.Fprintf(&b, "Content-Type: text/html; charset=UTF-8\r\n\r\n%s", m.HTML)
@@ -154,6 +204,9 @@ func (s *ResendSender) Send(m Message) error {
 		payload["html"] = m.HTML
 	} else {
 		payload["text"] = m.Text
+	}
+	if hdrs := sanitizeHeaders(m.Headers); len(hdrs) > 0 {
+		payload["headers"] = hdrs
 	}
 	body, err := json.Marshal(payload)
 	if err != nil {
