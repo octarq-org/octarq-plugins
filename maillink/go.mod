@@ -6,7 +6,7 @@ require (
 	github.com/glebarez/sqlite v1.11.0
 	github.com/modelcontextprotocol/go-sdk v1.6.1
 	github.com/octarq-org/octarq-plugins/links v0.2.4
-	github.com/octarq-org/octarq/server v1.0.3-0.20270102062845-c803048b4360
+	github.com/octarq-org/octarq/server v1.0.3-0.20270102122242-c2e5864b4c10
 	gorm.io/gorm v1.31.2
 )
 
