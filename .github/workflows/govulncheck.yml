@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        plugin: [_template, dns, links, llmgateway, mail, maillink, notes, passkey, pt, twofa]
+        plugin: [_template, contracts, dns, links, llmgateway, mail, maillink, newsletter, notes, passkey, pt, twofa]
     steps:
       - uses: actions/checkout@v4
       - name: Run govulncheck

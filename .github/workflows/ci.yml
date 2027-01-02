@@ -123,6 +123,23 @@ jobs:
       - run: GOWORK=off go vet ./...
       - run: GOWORK=off go test ./... -race
 
+  contracts:
+    name: Contracts tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: contracts/go.mod
+          cache: false
+      - run: GOWORK=off go build ./...
+      - run: GOWORK=off go vet ./...
+      - run: GOWORK=off go test ./... -race
+
   web:
     name: Web type-check & tests
     needs: changes
@@ -141,3 +158,25 @@ jobs:
       - run: pnpm check-types
       - run: pnpm lint:ui
       - run: pnpm test
+
+  ci-gate:
+    name: CI gate
+    if: always()
+    needs: [changes, core-pin, core-contract, go, web, contracts]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail when any Go, Web, contract or pin job failed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          failed=0
+          for job in changes core-pin core-contract go web contracts; do
+            result="$(printf '%s' "$RESULTS" | jq -r --arg job "$job" '.[$job].result')"
+            printf '%-14s %s\n' "$job" "$result"
+            if [ "$result" = "failure" ] || [ "$result" = "cancelled" ]; then
+              failed=1
+            fi
+          done
+          exit "$failed"

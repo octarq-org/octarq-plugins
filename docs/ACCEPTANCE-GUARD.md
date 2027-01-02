@@ -32,7 +32,7 @@ E2E（Playwright）是**粗粒度全链路冒烟与黑天鹅反向拦截器**，
 
 | 层 | 定义 | `octarq` | `octarq-plugins` | `octarq-pro` |
 | :--- | :--- | :--- | :--- | :--- |
-| **T1 架构守卫** | 静态、反射与漂移检查：路由 Tier、RBAC、模型规范、菜单一致性、模块边界 | `server/internal/archtest`，随 `Go test` job 执行 | `Core pin check`（8 个模块 pin 必须对齐 core `main`）+ `Core contract smoke`（8 个模块对当前 core 编译） | `internal/archtest`，随 `Go test (coverage + race)` job 执行 |
+| **T1 架构守卫** | 静态、反射与漂移检查：路由 Tier、RBAC、模型规范、菜单一致性、模块边界 | `server/internal/archtest`，随 `Go test` job 执行 | `Core pin check`（11 个模块 pin 不得落后于最新 Core `server/vX.Y.Z` tag）+ `Core contract smoke`（11 个模块对当前 core 编译） | `internal/archtest`，随 `Go test (coverage + race)` job 执行 |
 | **T2 后端契约** | Go 表驱动集成测试：分支穷举、租户隔离、审计日志 | `Go test` job：`go test -race -count=1 ./...`（覆盖率下限 90%） | `Go build, vet & test` job：`GOWORK=off go build/vet/test ./... -race` | `Go build, vet & OpenAPI` + `Go test (coverage + race)` job |
 | **T3 前端状态矩阵** | Vitest + JSDOM：页面 Normal / Loading / Empty / 受控状态 | `Frontend build` job：`pnpm test` + `@octarq/plugin-sdk` 测试 | `Web type-check & tests` job：`pnpm test` | `Packages typecheck & build` job：`pnpm test` |
 | **T4 Playwright E2E** | 核心用户旅程 + `attachPageGuards` 控制台零容忍 | `End-to-end (Playwright)` job：改动 `web/**` 或 `packages/**` 的 PR 自动触发，`push main` 与 `workflow_dispatch` 也运行 | 不单独搭 E2E：插件页面由 `octarq-pro` 的 `e2e/*.spec.ts` 覆盖（例：`e2e/dns-empty-state.spec.ts`） | `End-to-end (Playwright)` job：PR 加 `e2e` label 或改动 `e2e/**` 触发；`main` 每周定时（`0 18 * * 0`）与 `workflow_dispatch` 也运行 |
