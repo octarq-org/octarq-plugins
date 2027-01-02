@@ -1,4 +1,4 @@
-import { Empty, Field, Input, Modal, Badge, StatusBadge, Button, Select, PageSection, PageRows, Separator, Skeleton, toast, confirmDialog, FormError, useTranslation, roleSatisfies, useCurrentRole } from "@octarq/plugin-sdk";
+import { Empty, Field, Input, Modal, Badge, StatusBadge, Button, Select, PageSection, PageRows, Separator, Skeleton, toast, confirmDialog, FormError, openIntegrationConfig, useTranslation, roleSatisfies, useCurrentRole } from "@octarq/plugin-sdk";
 import { Fragment, useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { dnsApi, ProviderAccount } from "../api";
@@ -45,6 +45,20 @@ export function ProviderAccounts({ embed }: { embed?: boolean }) {
   }
   useEffect(() => { load(); }, []);
 
+  async function handleAddIntegration() {
+    const res = await openIntegrationConfig({ category: "dns", mode: "create" });
+    if (res.saved) {
+      await load();
+    }
+  }
+
+  async function handleEditIntegration(account: any) {
+    const res = await openIntegrationConfig({ category: "dns", itemId: account.id, mode: "edit" });
+    if (res.saved) {
+      await load();
+    }
+  }
+
   async function remove(id: number) {
     if (!(await confirmDialog(t("settings.confirmRemoveProvider")))) return;
     try {
@@ -68,11 +82,9 @@ export function ProviderAccounts({ embed }: { embed?: boolean }) {
           </Button>
         )}
         {canManageProviders && mode === "integration" && (
-          <NavLink to="/settings/integrations?category=dns">
-            <Button variant="primary" className="text-xs py-1 px-2.5">
-              {t("settings.openIntegrationsHub")}
-            </Button>
-          </NavLink>
+          <Button variant="primary" className="text-xs py-1 px-2.5" onClick={() => void handleAddIntegration()}>
+            {t("settings.addProvider")}
+          </Button>
         )}
       </div>
 
@@ -127,11 +139,9 @@ export function ProviderAccounts({ embed }: { embed?: boolean }) {
                 {t("settings.addProvider")}
               </Button>
             ) : canManageProviders && mode === "integration" ? (
-              <NavLink to="/settings/integrations?category=dns">
-                <Button variant="outline" size="sm" className="text-xs">
-                  {t("settings.openIntegrationsHub")}
-                </Button>
-              </NavLink>
+              <Button variant="outline" size="sm" className="text-xs" onClick={() => void handleAddIntegration()}>
+                {t("settings.addProvider")}
+              </Button>
             ) : undefined
           }
         >
@@ -169,11 +179,9 @@ export function ProviderAccounts({ embed }: { embed?: boolean }) {
                       </div>
                     </div>
                     {canManageProviders && mode === "integration" && (
-                      <NavLink to="/settings/integrations?category=dns">
-                        <Button variant="subtle" className="text-xs py-1 px-2.5">
-                          {t("settings.openIntegrationsHub")}
-                        </Button>
-                      </NavLink>
+                      <Button variant="subtle" onClick={() => void handleEditIntegration(a)} className="text-xs py-1 px-2.5">
+                        {t("settings.edit")}
+                      </Button>
                     )}
                     {canManageProviders && mode === "local" && (
                       <div className="flex items-center gap-2 shrink-0">

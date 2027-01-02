@@ -2,7 +2,7 @@ export const newsletterI18n = {
   en: {
     _shared: {
       nav: { newsletter: "Newsletter" },
-      groups: { Communication: "Communication" },
+      groups: { "Growth & Audience": "Growth & Audience" },
       settings: { pluginDesc: { newsletter: "Manage newsletter lists, subscribers, and email issues." } },
     },
     pageTitle: "Newsletter",
@@ -146,7 +146,7 @@ export const newsletterI18n = {
   zh: {
     _shared: {
       nav: { newsletter: "邮件通讯" },
-      groups: { Communication: "通信" },
+      groups: { "Growth & Audience": "增长与受众" },
       settings: { pluginDesc: { newsletter: "管理邮件通讯列表、订阅者和群发期刊。" } },
     },
     pageTitle: "邮件通讯",
@@ -290,7 +290,7 @@ export const newsletterI18n = {
   es: {
     _shared: {
       nav: { newsletter: "Boletín" },
-      groups: { Communication: "Comunicación" },
+      groups: { "Growth & Audience": "Crecimiento y audiencia" },
       settings: { pluginDesc: { newsletter: "Gestiona listas de boletines, suscriptores y envíos por correo." } },
     },
     pageTitle: "Boletín",
@@ -434,7 +434,7 @@ export const newsletterI18n = {
   pt: {
     _shared: {
       nav: { newsletter: "Newsletter" },
-      groups: { Communication: "Comunicação" },
+      groups: { "Growth & Audience": "Crescimento e audiência" },
       settings: { pluginDesc: { newsletter: "Gerencie listas de newsletter, assinantes e edições por e-mail." } },
     },
     pageTitle: "Newsletter",
@@ -578,7 +578,7 @@ export const newsletterI18n = {
   ja: {
     _shared: {
       nav: { newsletter: "ニュースレター" },
-      groups: { Communication: "コミュニケーション" },
+      groups: { "Growth & Audience": "グロースとオーディエンス" },
       settings: { pluginDesc: { newsletter: "ニュースレターリスト、購読者、配信イシューを管理します。" } },
     },
     pageTitle: "ニュースレター",

@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { cleanup, render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { I18nProvider, ConfirmProvider, PasswordConfirmProvider, RoleProvider, registerUIPlugin, resetRegistry } from "@octarq/plugin-sdk";
+import { I18nProvider, ConfirmProvider, PasswordConfirmProvider, RoleProvider, IntegrationConfigProvider, type IntegrationConfigFn, registerUIPlugin, resetRegistry } from "@octarq/plugin-sdk";
 import domainsPlugin from "../index";
 import { DomainEditorForm } from "./DomainEditorForm";
 import { RecordsView } from "./RecordsView";
@@ -148,14 +148,21 @@ const testResources = {
   },
 };
 
-function renderWithProviders(ui: React.ReactElement) {
+function renderWithProviders(ui: React.ReactElement, integrationHandler?: IntegrationConfigFn) {
+  const content = (
+    <ConfirmProvider>
+      <PasswordConfirmProvider>{ui}</PasswordConfirmProvider>
+    </ConfirmProvider>
+  );
   return render(
     <MemoryRouter>
       <I18nProvider resources={testResources}>
         <RoleProvider value={{ role: "admin", isInstanceAdmin: true }}>
-          <ConfirmProvider>
-            <PasswordConfirmProvider>{ui}</PasswordConfirmProvider>
-          </ConfirmProvider>
+          {integrationHandler ? (
+            <IntegrationConfigProvider handler={integrationHandler}>{content}</IntegrationConfigProvider>
+          ) : (
+            content
+          )}
         </RoleProvider>
       </I18nProvider>
     </MemoryRouter>
@@ -494,8 +501,9 @@ describe("DNS Forms", () => {
   });
 
   describe("ProviderAccounts", () => {
-    it("renders provider accounts, guidance banner, and eliminates standalone CRUD", async () => {
-      renderWithProviders(<ProviderAccounts />);
+    it("opens global integration modal in-place for add/edit and reloads when saved", async () => {
+      const handler = vi.fn(async () => ({ saved: true, itemId: 1 }));
+      renderWithProviders(<ProviderAccounts />, handler);
 
       await waitFor(() => {
         expect(screen.getByText("Cloudflare Production")).toBeDefined();
@@ -505,14 +513,24 @@ describe("DNS Forms", () => {
         expect(screen.getByText("Manage third-party credentials and cloud provider integrations centrally.")).toBeDefined();
       });
 
-      expect(screen.getAllByText("Integrations Hub").length).toBeGreaterThan(0);
-
-      expect(screen.queryByRole("button", { name: "Add Provider" })).toBeNull();
-      expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+      expect(screen.getAllByText(/Integrations Hub/).length).toBeGreaterThan(0);
       expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+
+      const vaultCallsBefore = fetchMock.mock.calls.filter((c) => String(c[0]).includes("/api/vault/items")).length;
+      fireEvent.click(screen.getByRole("button", { name: "Add Provider" }));
+      await waitFor(() => {
+        expect(handler).toHaveBeenCalledWith({ category: "dns", mode: "create" });
+        expect(fetchMock.mock.calls.filter((c) => String(c[0]).includes("/api/vault/items")).length).toBeGreaterThan(vaultCallsBefore);
+      });
+
+      fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]);
+      await waitFor(() => {
+        expect(handler).toHaveBeenCalledWith({ category: "dns", itemId: 1, mode: "edit" });
+      });
     });
 
-    it("renders empty state with deep link when no DNS providers configured", async () => {
+    it("renders empty state with in-place add action and Integrations Hub link when no DNS providers configured", async () => {
+      const handler = vi.fn(async () => ({ saved: false }));
       fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
         const rawUrl = typeof input === "string" ? input : input instanceof URL ? input.toString() : (input as Request).url;
         const urlObj = new URL(rawUrl, "http://localhost");
@@ -523,12 +541,19 @@ describe("DNS Forms", () => {
         throw new Error(`Unhandled fetch: ${rawUrl}`);
       });
 
-      renderWithProviders(<ProviderAccounts />);
+      renderWithProviders(<ProviderAccounts />, handler);
 
       await waitFor(() => {
         expect(screen.getByText("No DNS providers configured yet.")).toBeDefined();
-        expect(screen.getAllByText("Integrations Hub").length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/Integrations Hub/).length).toBeGreaterThan(0);
       });
+
+      const vaultCallsBefore = fetchMock.mock.calls.length;
+      fireEvent.click(screen.getAllByRole("button", { name: "Add Provider" })[0]);
+      await waitFor(() => {
+        expect(handler).toHaveBeenCalledWith({ category: "dns", mode: "create" });
+      });
+      expect(fetchMock.mock.calls.length).toBe(vaultCallsBefore);
     });
 
     it("unwraps { body: [...] } envelope from Core Vault API", async () => {

@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { cleanup, render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { ConfirmProvider, RoleProvider, I18nProvider, registerUIPlugin, resetRegistry } from "@octarq/plugin-sdk";
+import { ConfirmProvider, RoleProvider, I18nProvider, IntegrationConfigProvider, type IntegrationConfigFn, registerUIPlugin, resetRegistry } from "@octarq/plugin-sdk";
 import mailPlugin from "../index";
 import { Compose } from "./Compose";
 import { MailboxEditor } from "./MailboxEditor";
@@ -144,12 +144,17 @@ const testResources = {
   },
 };
 
-function renderWithProviders(ui: React.ReactElement) {
+function renderWithProviders(ui: React.ReactElement, integrationHandler?: IntegrationConfigFn) {
+  const content = <ConfirmProvider>{ui}</ConfirmProvider>;
   return render(
     <MemoryRouter>
       <I18nProvider resources={testResources}>
         <RoleProvider value={{ role: "admin", isInstanceAdmin: true }}>
-          <ConfirmProvider>{ui}</ConfirmProvider>
+          {integrationHandler ? (
+            <IntegrationConfigProvider handler={integrationHandler}>{content}</IntegrationConfigProvider>
+          ) : (
+            content
+          )}
         </RoleProvider>
       </I18nProvider>
     </MemoryRouter>
@@ -361,22 +366,41 @@ describe("Mail Forms", () => {
       });
     });
 
-    it("renders fail-closed callout and disables Send when no senders configured", async () => {
+    it("renders fail-closed callout, configures SMTP in-place, and reloads senders on save", async () => {
+      let configured = false;
+      const handler = vi.fn(async () => {
+        configured = true;
+        return { saved: true, itemId: 1, provider: "smtp" };
+      });
       fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
         const method = (init?.method ?? "GET").toUpperCase();
         const rawUrl = typeof input === "string" ? input : input instanceof URL ? input.toString() : (input as Request).url;
         const urlObj = new URL(rawUrl, "http://localhost");
         const path = urlObj.pathname;
-        if (method === "GET" && (path === "/api/vault/items" || path === "/api/smtp-senders")) return jsonResponse([]);
+        if (method === "GET" && (path === "/api/vault/items" || path === "/api/smtp-senders")) {
+          return jsonResponse(configured ? mockIntegrations : []);
+        }
         if (method === "GET" && path === "/api/mail/settings") return jsonResponse({});
         throw new Error(`Unhandled fetch: ${method} ${rawUrl}`);
       });
 
-      renderWithProviders(<Compose onClose={vi.fn()} />);
+      renderWithProviders(<Compose onClose={vi.fn()} />, handler);
 
       await waitFor(() => {
         expect(screen.getByText("No SMTP outgoing senders configured.")).toBeDefined();
         expect((screen.getByRole("button", { name: "Send mail" }) as HTMLButtonElement).disabled).toBe(true);
+        expect(screen.getByRole("link", { name: /Integrations Hub/ })).toBeDefined();
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Add SMTP" }));
+
+      await waitFor(() => {
+        expect(handler).toHaveBeenCalledWith({
+          category: "communication",
+          provider: "smtp",
+          mode: "create",
+        });
+        expect(screen.getAllByText("Corporate Mailgun (noreply@acme.com)").length).toBeGreaterThan(0);
       });
     });
 
@@ -507,8 +531,9 @@ describe("Mail Forms", () => {
   });
 
   describe("SMTPSenders", () => {
-    it("uses Core Vault when it is mounted and hides the local sender form", async () => {
-      renderWithProviders(<SMTPSenders />);
+    it("uses Core Vault with global integration modal for add/edit and hides local remove", async () => {
+      const handler = vi.fn(async () => ({ saved: true, itemId: 1 }));
+      renderWithProviders(<SMTPSenders />, handler);
 
       await waitFor(() => {
         expect(screen.getByText("Corporate Mailgun")).toBeDefined();
@@ -521,6 +546,8 @@ describe("Mail Forms", () => {
       });
 
       expect(document.body.textContent).not.toContain("undefined");
+      expect(screen.getAllByText(/Integrations Hub/).length).toBeGreaterThan(0);
+      expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
 
       fireEvent.click(screen.getAllByRole("button", { name: "Test" })[0]);
 
@@ -532,9 +559,36 @@ describe("Mail Forms", () => {
         expect(tested).toBe(true);
       });
 
-      expect(screen.queryByRole("button", { name: "Add SMTP" })).toBeNull();
-      expect(screen.queryByRole("button", { name: "Edit SMTP" })).toBeNull();
-      expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+      const vaultCallsBefore = fetchMock.mock.calls.filter((c) => String(c[0]).includes("/api/vault/items?provider_type=communication")).length;
+      fireEvent.click(screen.getByRole("button", { name: "Add SMTP" }));
+      await waitFor(() => {
+        expect(handler).toHaveBeenCalledWith({
+          category: "communication",
+          provider: "smtp",
+          mode: "create",
+        });
+        expect(fetchMock.mock.calls.filter((c) => String(c[0]).includes("/api/vault/items?provider_type=communication")).length).toBeGreaterThan(vaultCallsBefore);
+      });
+
+      fireEvent.click(screen.getAllByRole("button", { name: "Edit SMTP" })[0]);
+      await waitFor(() => {
+        expect(handler).toHaveBeenCalledWith({
+          category: "communication",
+          provider: "smtp",
+          itemId: 1,
+          mode: "edit",
+        });
+      });
+
+      fireEvent.click(screen.getAllByRole("button", { name: "Edit SMTP" })[1]);
+      await waitFor(() => {
+        expect(handler).toHaveBeenCalledWith({
+          category: "communication",
+          provider: "resend",
+          itemId: 2,
+          mode: "edit",
+        });
+      });
     });
 
     it("unwraps { body: [...] } envelope from Core Vault API", async () => {
@@ -555,7 +609,8 @@ describe("Mail Forms", () => {
       });
     });
 
-    it("renders empty state with deep link when Core Vault has no senders", async () => {
+    it("renders empty state with in-place Add SMTP action and Integrations Hub link when Core Vault has no senders", async () => {
+      const handler = vi.fn(async () => ({ saved: false }));
       fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
         const method = (init?.method ?? "GET").toUpperCase();
         const rawUrl = typeof input === "string" ? input : input instanceof URL ? input.toString() : (input as Request).url;
@@ -565,12 +620,23 @@ describe("Mail Forms", () => {
         throw new Error(`Unhandled fetch: ${method} ${rawUrl}`);
       });
 
-      renderWithProviders(<SMTPSenders />);
+      renderWithProviders(<SMTPSenders />, handler);
 
       await waitFor(() => {
         expect(screen.getByText("No SMTP outgoing senders configured.")).toBeDefined();
-        expect(screen.getAllByText("Integrations Hub").length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/Integrations Hub/).length).toBeGreaterThan(0);
       });
+
+      const vaultCallsBefore = fetchMock.mock.calls.length;
+      fireEvent.click(screen.getAllByRole("button", { name: "Add SMTP" })[0]);
+      await waitFor(() => {
+        expect(handler).toHaveBeenCalledWith({
+          category: "communication",
+          provider: "smtp",
+          mode: "create",
+        });
+      });
+      expect(fetchMock.mock.calls.length).toBe(vaultCallsBefore);
     });
 
     it("serves the local sender registry when Core Vault is absent", async () => {

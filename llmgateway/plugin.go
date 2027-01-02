@@ -126,7 +126,7 @@ func (p *Plugin) Menus() []plugin.MenuItem {
 	return []plugin.MenuItem{
 		{
 			ID: "gateway", Label: "Model Gateway", Path: "/settings/gateway", Icon: "brain",
-			Category: "Workspace", Area: "settings", Order: 10, RequiredRole: "admin",
+			Category: "AI", Area: "operations", Order: 10, RequiredRole: "admin",
 		},
 	}
 }

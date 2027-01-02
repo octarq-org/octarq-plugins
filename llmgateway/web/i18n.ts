@@ -2,6 +2,7 @@ export const llmgatewayI18n = {
   en: {
     _shared: {
       nav: { llmgateway: "Model Gateway" },
+      groups: { AI: "AI" },
     },
     title: "Model Gateway",
     subtitle: "Connect workspace model providers, native protocol endpoints, and inspect model prices.",
@@ -85,6 +86,7 @@ export const llmgatewayI18n = {
   zh: {
     _shared: {
       nav: { llmgateway: "模型网关" },
+      groups: { AI: "AI" },
     },
     title: "模型网关",
     subtitle: "接入工作区模型提供商、配置多协议原生端点，并查看模型价格。",
@@ -168,6 +170,7 @@ export const llmgatewayI18n = {
   es: {
     _shared: {
       nav: { llmgateway: "Puerta de modelos" },
+      groups: { AI: "IA" },
     },
     title: "Puerta de modelos",
     subtitle: "Conecta proveedores de modelos, endpoints nativos y consulta precios.",
@@ -251,6 +254,7 @@ export const llmgatewayI18n = {
   pt: {
     _shared: {
       nav: { llmgateway: "Gateway de modelos" },
+      groups: { AI: "IA" },
     },
     title: "Gateway de modelos",
     subtitle: "Conecte provedores de modelos, endpoints nativos e consulte preços.",
@@ -334,6 +338,7 @@ export const llmgatewayI18n = {
   ja: {
     _shared: {
       nav: { llmgateway: "モデルゲートウェイ" },
+      groups: { AI: "AI" },
     },
     title: "モデルゲートウェイ",
     subtitle: "プロバイダーと各プロトコルのネイティブ接続先を設定し、モデル価格を確認します。",

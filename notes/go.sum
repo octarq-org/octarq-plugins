@@ -204,8 +204,8 @@ github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 h1:C3w9PqII01/Oq
 github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822/go.mod h1:+n7T8mK8HuQTcFwEeznm/DIxMOiR9yIdICNftLE1DvQ=
 github.com/nikoksr/notify v1.5.0 h1:mzkCw8eb0P+qHwgmGQyPPGqz4GH+07FJDr44Bs16T9k=
 github.com/nikoksr/notify v1.5.0/go.mod h1:CEV9Bw9Y59K5oj7d8h83Xl32ATeL43ZEg9qTQsfwcCc=
-github.com/octarq-org/octarq/server v1.0.3-0.20270102122242-c2e5864b4c10 h1:8oGg5zfcPfuM0d7CqsBtRMaA+PY+1t+l2xE9o1ApzBU=
-github.com/octarq-org/octarq/server v1.0.3-0.20270102122242-c2e5864b4c10/go.mod h1:YwYM30afxShnw9saPMyCvQL9xWB7/LmATwf1OU7lqRs=
+github.com/octarq-org/octarq/server v1.0.3-0.20270102153909-921b6b6dd70b h1:7VTA4sMu/OC7C2gnPjuONUzvY6JMhsYOPw2rNLr8fRg=
+github.com/octarq-org/octarq/server v1.0.3-0.20270102153909-921b6b6dd70b/go.mod h1:YwYM30afxShnw9saPMyCvQL9xWB7/LmATwf1OU7lqRs=
 github.com/paulmach/orb v0.13.0 h1:r7n7mQGGF+cj/CbcivEj9J3HGK+XR+yXnvzRdq9saIw=
 github.com/paulmach/orb v0.13.0/go.mod h1:6scRWINywA2Jf05dcjOfLfxrUIMECvTSG2MVbRLxu/k=
 github.com/pb33f/ordered-map/v2 v2.3.1 h1:5319HDO0aw4DA4gzi+zv4FXU9UlSs3xGZ40wcP1nBjY=

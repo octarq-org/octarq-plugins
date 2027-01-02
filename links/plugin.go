@@ -83,8 +83,8 @@ func (p *Plugin) UnscopedPrefixes() []string {
 
 func (p *Plugin) Menus() []plugin.MenuItem {
 	return []plugin.MenuItem{
-		{ID: "links", Label: "Links", Path: "/links", Icon: "link-2", Category: "Marketing", Area: "operations", Order: 10},
-		{ID: "abuse", Label: "Abuse Reports", Path: "/links/abuse", Icon: "shield-alert", Category: "Security", Area: "operations", RequiredRole: "admin", Order: 20},
+		{ID: "links", Label: "Links", Path: "/links", Icon: "link-2", Category: "Growth & Audience", Area: "operations", Order: 30},
+		{ID: "abuse", Label: "Abuse Reports", Path: "/links/abuse", Icon: "shield-alert", Category: "Compliance", Area: "governance", RequiredRole: "admin", Order: 20},
 	}
 }
 

@@ -85,7 +85,7 @@ func (p *Plugin) Models() []any {
 
 func (p *Plugin) Menus() []plugin.MenuItem {
 	return []plugin.MenuItem{
-		{ID: "mail", Label: "Mail", Path: "/mail", Icon: "mail", Category: "Messaging", Area: "operations", Order: 20},
+		{ID: "mail", Label: "Mail", Path: "/mail", Icon: "mail", Category: "Communication", Area: "operations", Order: 10},
 	}
 }
 

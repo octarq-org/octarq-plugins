@@ -679,7 +679,7 @@ func TestDescribePrefixesAndEmbeddedDocs(t *testing.T) {
 		t.Fatalf("docs are not embedded: %v", err)
 	}
 	menus := p.Menus()
-	if len(menus) != 1 || menus[0].Path != "/settings/gateway" || menus[0].Area != "settings" || menus[0].RequiredRole != "admin" {
+	if len(menus) != 1 || menus[0].Path != "/settings/gateway" || menus[0].Category != "AI" || menus[0].Area != "operations" || menus[0].Order != 10 || menus[0].RequiredRole != "admin" {
 		t.Fatalf("menus = %+v, want the admin Model Gateway settings entry", menus)
 	}
 }
